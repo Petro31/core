@@ -17,18 +17,24 @@
   "config": {
     "error": {
       "away_mode_actions_required": "Actions on turn away mode on and off are required when an away mode is set, and must be set together.",
+      "color_temp_range_mireds_and_kelvin": "The color temperature range cannot be set in kelvin when it is also set in mireds.",
+      "effect_options_required": "The effect list and the actions on set effect must be set together, and are required when an effect is set.",
       "fan_speeds_required": "Fan speeds are required when a fan speed or the set fan speed action is set.",
       "hs_action_required": "Actions on set HS color are required when an HS color is set.",
       "invalid_action": "One or more actions are not valid. Check the actions for missing or incorrect fields, devices or entities.",
       "level_action_required": "Actions on set level are required when a brightness level is set.",
       "open_or_position_action_required": "At least one of the actions on open or the actions on set position is required.",
+      "rgb_action_required": "Actions on set RGB color are required when an RGB color is set.",
+      "rgbw_action_required": "Actions on set RGBW color are required when an RGBW color is set.",
+      "rgbww_action_required": "Actions on set RGBWW color are required when an RGBWW color is set.",
       "set_fan_speed_required": "A set fan speed action is required when fan speeds are set.",
       "set_temperature_required": "Actions on set temperature are required when a target temperature is set.",
       "source_list_required": "A source list is required when a source or the select source actions are set.",
       "temperature_action_required": "Actions on set color temperature are required when a color temperature is set.",
       "tilt_action_required": "Actions on set tilt position are required when a tilt position, an open tilt position, closed tilt positions or tilt angles are set.",
       "tilt_angles_required": "The tilt start angle and the tilt end angle must be set together.",
-      "volume_up_and_down_required": "Volume up and volume down actions must be set together."
+      "volume_up_and_down_required": "Volume up and volume down actions must be set together.",
+      "xy_action_required": "Actions on set XY color are required when an XY color is set."
     },
     "step": {
       "alarm_control_panel": {
@@ -402,10 +408,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "optimistic": "[%key:component::template::common::optimistic%]",
+              "supports_transition": "Supports transition"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "optimistic": "Defines whether the light updates its state right away when an action runs, without waiting for the templates. If not set, the light is optimistic when it has no state template.",
+              "supports_transition": "Defines a template to get whether the light supports transitions. When it renders `True`, the actions receive the `transition` variable."
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -422,14 +432,31 @@
           },
           "color_temperature_options": {
             "data": {
+              "max_kelvin": "Maximum color temperature",
+              "min_kelvin": "Minimum color temperature",
               "set_temperature": "Actions on set color temperature",
               "temperature_kelvin": "Color temperature"
             },
             "data_description": {
+              "max_kelvin": "Defines a template to get the coldest color temperature the light supports, in kelvin. Defaults to 6535 K.",
+              "min_kelvin": "Defines a template to get the warmest color temperature the light supports, in kelvin. Defaults to 2000 K.",
               "set_temperature": "Defines actions to run when the light is given a color temperature command. Receives variable `color_temp_kelvin`. May also receive variables `brightness` and/or `transition`.",
               "temperature_kelvin": "Defines a template to get the color temperature of the light in kelvin."
             },
             "name": "Color temperature"
+          },
+          "effect_options": {
+            "data": {
+              "effect": "Effect",
+              "effect_list": "Effect list",
+              "set_effect": "Actions on set effect"
+            },
+            "data_description": {
+              "effect": "Defines a template to get the current effect of the light. It must be one of the effects in the effect list.",
+              "effect_list": "Defines a template to get the list of effects the light supports. Must render a list of strings. Required together with the actions on set effect.",
+              "set_effect": "Defines actions to run when the light is given an effect command. Receives variable `effect`. Required together with the effect list."
+            },
+            "name": "Effects"
           },
           "hs_options": {
             "data": {
@@ -441,6 +468,50 @@
               "set_hs": "Defines actions to run when the light is given an HS color command. Available variables: `hs` as a tuple, `h` and `s`."
             },
             "name": "HS color"
+          },
+          "rgb_options": {
+            "data": {
+              "rgb": "RGB color",
+              "set_rgb": "Actions on set RGB color"
+            },
+            "data_description": {
+              "rgb": "Defines a template to get the RGB color of the light. Must render a tuple or list (red, green, blue), with values from 0 to 255.",
+              "set_rgb": "Defines actions to run when the light is given an RGB color command. Available variables: `rgb` as a tuple, `r`, `g` and `b`."
+            },
+            "name": "RGB color"
+          },
+          "rgbw_options": {
+            "data": {
+              "rgbw": "RGBW color",
+              "set_rgbw": "Actions on set RGBW color"
+            },
+            "data_description": {
+              "rgbw": "Defines a template to get the RGBW color of the light. Must render a tuple or list (red, green, blue, white), with values from 0 to 255.",
+              "set_rgbw": "Defines actions to run when the light is given an RGBW color command. Available variables: `rgbw` and `rgb` as tuples, `r`, `g`, `b` and `w`."
+            },
+            "name": "RGBW color"
+          },
+          "rgbww_options": {
+            "data": {
+              "rgbww": "RGBWW color",
+              "set_rgbww": "Actions on set RGBWW color"
+            },
+            "data_description": {
+              "rgbww": "Defines a template to get the RGBWW color of the light. Must render a tuple or list (red, green, blue, cold white, warm white), with values from 0 to 255.",
+              "set_rgbww": "Defines actions to run when the light is given an RGBWW color command. Available variables: `rgbww` and `rgb` as tuples, `r`, `g`, `b`, `cw` and `ww`."
+            },
+            "name": "RGBWW color"
+          },
+          "xy_options": {
+            "data": {
+              "set_xy": "Actions on set XY color",
+              "xy": "XY color"
+            },
+            "data_description": {
+              "set_xy": "Defines actions to run when the light is given an XY color command. Available variables: `xy` as a tuple, `x` and `y`.",
+              "xy": "Defines a template to get the XY color of the light. Must render a tuple or list (x, y), with values from 0 to 1."
+            },
+            "name": "XY color"
           }
         },
         "title": "Template light"
@@ -1047,18 +1118,24 @@
   "options": {
     "error": {
       "away_mode_actions_required": "[%key:component::template::config::error::away_mode_actions_required%]",
+      "color_temp_range_mireds_and_kelvin": "[%key:component::template::config::error::color_temp_range_mireds_and_kelvin%]",
+      "effect_options_required": "[%key:component::template::config::error::effect_options_required%]",
       "fan_speeds_required": "[%key:component::template::config::error::fan_speeds_required%]",
       "hs_action_required": "[%key:component::template::config::error::hs_action_required%]",
       "invalid_action": "[%key:component::template::config::error::invalid_action%]",
       "level_action_required": "[%key:component::template::config::error::level_action_required%]",
       "open_or_position_action_required": "[%key:component::template::config::error::open_or_position_action_required%]",
+      "rgb_action_required": "[%key:component::template::config::error::rgb_action_required%]",
+      "rgbw_action_required": "[%key:component::template::config::error::rgbw_action_required%]",
+      "rgbww_action_required": "[%key:component::template::config::error::rgbww_action_required%]",
       "set_fan_speed_required": "[%key:component::template::config::error::set_fan_speed_required%]",
       "set_temperature_required": "[%key:component::template::config::error::set_temperature_required%]",
       "source_list_required": "[%key:component::template::config::error::source_list_required%]",
       "temperature_action_required": "[%key:component::template::config::error::temperature_action_required%]",
       "tilt_action_required": "[%key:component::template::config::error::tilt_action_required%]",
       "tilt_angles_required": "[%key:component::template::config::error::tilt_angles_required%]",
-      "volume_up_and_down_required": "[%key:component::template::config::error::volume_up_and_down_required%]"
+      "volume_up_and_down_required": "[%key:component::template::config::error::volume_up_and_down_required%]",
+      "xy_action_required": "[%key:component::template::config::error::xy_action_required%]"
     },
     "step": {
       "alarm_control_panel": {
@@ -1421,10 +1498,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "optimistic": "[%key:component::template::common::optimistic%]",
+              "supports_transition": "[%key:component::template::config::step::light::sections::additional_options::data::supports_transition%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "optimistic": "[%key:component::template::config::step::light::sections::additional_options::data_description::optimistic%]",
+              "supports_transition": "[%key:component::template::config::step::light::sections::additional_options::data_description::supports_transition%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1441,16 +1522,33 @@
           },
           "color_temperature_options": {
             "data": {
+              "max_kelvin": "[%key:component::template::config::step::light::sections::color_temperature_options::data::max_kelvin%]",
+              "min_kelvin": "[%key:component::template::config::step::light::sections::color_temperature_options::data::min_kelvin%]",
               "set_temperature": "[%key:component::template::config::step::light::sections::color_temperature_options::data::set_temperature%]",
               "temperature": "Color temperature in mireds (deprecated)",
               "temperature_kelvin": "[%key:component::template::config::step::light::sections::color_temperature_options::data::temperature_kelvin%]"
             },
             "data_description": {
+              "max_kelvin": "[%key:component::template::config::step::light::sections::color_temperature_options::data_description::max_kelvin%]",
+              "min_kelvin": "[%key:component::template::config::step::light::sections::color_temperature_options::data_description::min_kelvin%]",
               "set_temperature": "[%key:component::template::config::step::light::sections::color_temperature_options::data_description::set_temperature%]",
               "temperature": "The color temperature template in mireds is deprecated and can no longer be changed. Define the color temperature in kelvin instead, or remove the actions on set color temperature, which removes this template.",
               "temperature_kelvin": "[%key:component::template::config::step::light::sections::color_temperature_options::data_description::temperature_kelvin%]"
             },
             "name": "[%key:component::template::config::step::light::sections::color_temperature_options::name%]"
+          },
+          "effect_options": {
+            "data": {
+              "effect": "[%key:component::template::config::step::light::sections::effect_options::data::effect%]",
+              "effect_list": "[%key:component::template::config::step::light::sections::effect_options::data::effect_list%]",
+              "set_effect": "[%key:component::template::config::step::light::sections::effect_options::data::set_effect%]"
+            },
+            "data_description": {
+              "effect": "[%key:component::template::config::step::light::sections::effect_options::data_description::effect%]",
+              "effect_list": "[%key:component::template::config::step::light::sections::effect_options::data_description::effect_list%]",
+              "set_effect": "[%key:component::template::config::step::light::sections::effect_options::data_description::set_effect%]"
+            },
+            "name": "[%key:component::template::config::step::light::sections::effect_options::name%]"
           },
           "hs_options": {
             "data": {
@@ -1462,6 +1560,50 @@
               "set_hs": "[%key:component::template::config::step::light::sections::hs_options::data_description::set_hs%]"
             },
             "name": "[%key:component::template::config::step::light::sections::hs_options::name%]"
+          },
+          "rgb_options": {
+            "data": {
+              "rgb": "[%key:component::template::config::step::light::sections::rgb_options::data::rgb%]",
+              "set_rgb": "[%key:component::template::config::step::light::sections::rgb_options::data::set_rgb%]"
+            },
+            "data_description": {
+              "rgb": "[%key:component::template::config::step::light::sections::rgb_options::data_description::rgb%]",
+              "set_rgb": "[%key:component::template::config::step::light::sections::rgb_options::data_description::set_rgb%]"
+            },
+            "name": "[%key:component::template::config::step::light::sections::rgb_options::name%]"
+          },
+          "rgbw_options": {
+            "data": {
+              "rgbw": "[%key:component::template::config::step::light::sections::rgbw_options::data::rgbw%]",
+              "set_rgbw": "[%key:component::template::config::step::light::sections::rgbw_options::data::set_rgbw%]"
+            },
+            "data_description": {
+              "rgbw": "[%key:component::template::config::step::light::sections::rgbw_options::data_description::rgbw%]",
+              "set_rgbw": "[%key:component::template::config::step::light::sections::rgbw_options::data_description::set_rgbw%]"
+            },
+            "name": "[%key:component::template::config::step::light::sections::rgbw_options::name%]"
+          },
+          "rgbww_options": {
+            "data": {
+              "rgbww": "[%key:component::template::config::step::light::sections::rgbww_options::data::rgbww%]",
+              "set_rgbww": "[%key:component::template::config::step::light::sections::rgbww_options::data::set_rgbww%]"
+            },
+            "data_description": {
+              "rgbww": "[%key:component::template::config::step::light::sections::rgbww_options::data_description::rgbww%]",
+              "set_rgbww": "[%key:component::template::config::step::light::sections::rgbww_options::data_description::set_rgbww%]"
+            },
+            "name": "[%key:component::template::config::step::light::sections::rgbww_options::name%]"
+          },
+          "xy_options": {
+            "data": {
+              "set_xy": "[%key:component::template::config::step::light::sections::xy_options::data::set_xy%]",
+              "xy": "[%key:component::template::config::step::light::sections::xy_options::data::xy%]"
+            },
+            "data_description": {
+              "set_xy": "[%key:component::template::config::step::light::sections::xy_options::data_description::set_xy%]",
+              "xy": "[%key:component::template::config::step::light::sections::xy_options::data_description::xy%]"
+            },
+            "name": "[%key:component::template::config::step::light::sections::xy_options::name%]"
           }
         },
         "title": "[%key:component::template::config::step::light::title%]"

@@ -27,6 +27,7 @@ from homeassistant.const import (
     CONF_EFFECT,
     CONF_HS,
     CONF_NAME,
+    CONF_OPTIMISTIC,
     CONF_RGB,
     CONF_STATE,
     CONF_XY,
@@ -34,7 +35,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
-from homeassistant.helpers import config_validation as cv, issue_registry as ir
+from homeassistant.helpers import (
+    config_validation as cv,
+    issue_registry as ir,
+    selector,
+)
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
     AddEntitiesCallback,
@@ -45,6 +50,7 @@ from homeassistant.util import color as color_util
 
 from . import validators as tcv
 from .const import (
+    CONF_ADDITIONAL_OPTIONS,
     DEFAULT_NAMES,
     DOMAIN,
     LIGHT_DEPRECATED_OPTIONS,
@@ -57,12 +63,8 @@ from .helpers import (
     async_setup_template_platform,
     async_setup_template_preview,
 )
+from .options import OPTIMISTIC_SELECTOR, Rule, TemplateOption, TemplatePlatformOptions
 from .repairs import format_deprecated_options
-from .schemas import (
-    TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA,
-    TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA,
-    make_template_entity_common_schema,
-)
 from .template_entity import TemplateEntity
 from .trigger_entity import TriggerEntity
 
@@ -115,37 +117,6 @@ SCRIPT_FIELDS = (
     CONF_XY_ACTION,
 )
 
-LIGHT_COMMON_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(CONF_EFFECT_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_EFFECT_LIST): cv.template,
-        probatio.Optional(CONF_EFFECT): cv.template,
-        probatio.Optional(CONF_HS_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_HS): cv.template,
-        probatio.Optional(CONF_LEVEL_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_LEVEL): cv.template,
-        probatio.Optional(CONF_MAX_KELVIN): cv.template,
-        probatio.Optional(CONF_MAX_MIREDS): cv.template,
-        probatio.Optional(CONF_MIN_KELVIN): cv.template,
-        probatio.Optional(CONF_MIN_MIREDS): cv.template,
-        probatio.Required(CONF_OFF_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Required(CONF_ON_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_RGB_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_RGB): cv.template,
-        probatio.Optional(CONF_RGBW_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_RGBW): cv.template,
-        probatio.Optional(CONF_RGBWW_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_RGBWW): cv.template,
-        probatio.Optional(CONF_STATE): cv.template,
-        probatio.Optional(CONF_SUPPORTS_TRANSITION): cv.template,
-        probatio.Optional(CONF_TEMPERATURE_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(CONF_TEMPERATURE): cv.template,
-        probatio.Optional(CONF_TEMPERATURE_KELVIN): cv.template,
-        probatio.Optional(CONF_XY): cv.template,
-        probatio.Optional(CONF_XY_ACTION): cv.SCRIPT_SCHEMA,
-    }
-)
-
 
 def _validate_color_temp_range(config: dict[str, Any]) -> dict[str, Any]:
     """Validate that the color temperature range is not set in mireds and kelvin."""
@@ -159,28 +130,123 @@ def _validate_color_temp_range(config: dict[str, Any]) -> dict[str, Any]:
     return config
 
 
-_LIGHT_VALIDATION = (
-    tcv.inclusive_group("effect", CONF_EFFECT, CONF_EFFECT_LIST, CONF_EFFECT_ACTION),
-    _validate_color_temp_range,
-)
-
 _BLOCKED_ATTRIBUTES = tcv.BlockedTemplateAttributes(
     attributes=(LightEntityCapabilityAttribute, LightEntityStateAttribute),
 )
 
-LIGHT_YAML_SCHEMA = probatio.All(
-    LIGHT_COMMON_SCHEMA.extend(TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA).extend(
-        make_template_entity_common_schema(
-            LIGHT_DOMAIN, DEFAULT_NAME, _BLOCKED_ATTRIBUTES
-        ).schema
-    ),
-    *_LIGHT_VALIDATION,
+_BRIGHTNESS_SECTION = "brightness_options"
+_HS_SECTION = "hs_options"
+_RGB_SECTION = "rgb_options"
+_RGBW_SECTION = "rgbw_options"
+_RGBWW_SECTION = "rgbww_options"
+_XY_SECTION = "xy_options"
+_COLOR_TEMPERATURE_SECTION = "color_temperature_options"
+_EFFECT_SECTION = "effect_options"
+
+# Option, its action and the flow error when the action is missing
+_ACTION_REQUIRED_OPTIONS = (
+    (CONF_LEVEL, CONF_LEVEL_ACTION, "level_action_required"),
+    (CONF_HS, CONF_HS_ACTION, "hs_action_required"),
+    (CONF_RGB, CONF_RGB_ACTION, "rgb_action_required"),
+    (CONF_RGBW, CONF_RGBW_ACTION, "rgbw_action_required"),
+    (CONF_RGBWW, CONF_RGBWW_ACTION, "rgbww_action_required"),
+    (CONF_XY, CONF_XY_ACTION, "xy_action_required"),
+    (CONF_TEMPERATURE_KELVIN, CONF_TEMPERATURE_ACTION, "temperature_action_required"),
 )
 
-LIGHT_CONFIG_ENTRY_SCHEMA = probatio.All(
-    LIGHT_COMMON_SCHEMA.extend(TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA.schema),
-    *_LIGHT_VALIDATION,
+
+def _template_and_action(
+    option: str, action: str, section: str
+) -> dict[str, TemplateOption]:
+    """Return a template option and its action in the same section."""
+    return {
+        option: TemplateOption(selector=selector.TemplateSelector(), section=section),
+        action: TemplateOption(selector=selector.ActionSelector(), section=section),
+    }
+
+
+LIGHT_OPTIONS = TemplatePlatformOptions(
+    domain=Platform.LIGHT,
+    options={
+        CONF_STATE: TemplateOption(selector=selector.TemplateSelector()),
+        CONF_ON_ACTION: TemplateOption(
+            selector=selector.ActionSelector(), required=True
+        ),
+        CONF_OFF_ACTION: TemplateOption(
+            selector=selector.ActionSelector(), required=True
+        ),
+        **_template_and_action(CONF_LEVEL, CONF_LEVEL_ACTION, _BRIGHTNESS_SECTION),
+        **_template_and_action(CONF_HS, CONF_HS_ACTION, _HS_SECTION),
+        **_template_and_action(CONF_RGB, CONF_RGB_ACTION, _RGB_SECTION),
+        **_template_and_action(CONF_RGBW, CONF_RGBW_ACTION, _RGBW_SECTION),
+        **_template_and_action(CONF_RGBWW, CONF_RGBWW_ACTION, _RGBWW_SECTION),
+        **_template_and_action(CONF_XY, CONF_XY_ACTION, _XY_SECTION),
+        CONF_TEMPERATURE_KELVIN: TemplateOption(
+            selector=selector.TemplateSelector(), section=_COLOR_TEMPERATURE_SECTION
+        ),
+        CONF_TEMPERATURE: TemplateOption(
+            selector=selector.TemplateSelector(),
+            section=_COLOR_TEMPERATURE_SECTION,
+            deprecated=True,
+        ),
+        CONF_TEMPERATURE_ACTION: TemplateOption(
+            selector=selector.ActionSelector(), section=_COLOR_TEMPERATURE_SECTION
+        ),
+        CONF_MIN_KELVIN: TemplateOption(
+            selector=selector.TemplateSelector(), section=_COLOR_TEMPERATURE_SECTION
+        ),
+        CONF_MAX_KELVIN: TemplateOption(
+            selector=selector.TemplateSelector(), section=_COLOR_TEMPERATURE_SECTION
+        ),
+        CONF_MIN_MIREDS: TemplateOption(validator=cv.template),
+        CONF_MAX_MIREDS: TemplateOption(validator=cv.template),
+        CONF_EFFECT: TemplateOption(
+            selector=selector.TemplateSelector(), section=_EFFECT_SECTION
+        ),
+        CONF_EFFECT_LIST: TemplateOption(
+            selector=selector.TemplateSelector(), section=_EFFECT_SECTION
+        ),
+        CONF_EFFECT_ACTION: TemplateOption(
+            selector=selector.ActionSelector(), section=_EFFECT_SECTION
+        ),
+        CONF_SUPPORTS_TRANSITION: TemplateOption(
+            selector=selector.TemplateSelector(), section=CONF_ADDITIONAL_OPTIONS
+        ),
+        CONF_OPTIMISTIC: TemplateOption(
+            selector=OPTIMISTIC_SELECTOR,
+            validator=cv.boolean,
+            section=CONF_ADDITIONAL_OPTIONS,
+        ),
+    },
+    rules=(
+        Rule(
+            validator=tcv.inclusive_group(
+                "effect", CONF_EFFECT, CONF_EFFECT_LIST, CONF_EFFECT_ACTION
+            ),
+            error="effect_options_required",
+            field=CONF_EFFECT_LIST,
+        ),
+        Rule(
+            validator=_validate_color_temp_range,
+            error="color_temp_range_mireds_and_kelvin",
+            field=CONF_MIN_KELVIN,
+        ),
+        # Deprecated in YAML until 2027.6, and existing helpers may not have it
+        *(
+            Rule(
+                validator=tcv.requires_option(option, action),
+                error=error,
+                field=option,
+                flow_only=True,
+            )
+            for option, action, error in _ACTION_REQUIRED_OPTIONS
+        ),
+    ),
 )
+
+LIGHT_YAML_SCHEMA = LIGHT_OPTIONS.yaml_schema(DEFAULT_NAME, _BLOCKED_ATTRIBUTES)
+
+LIGHT_CONFIG_ENTRY_SCHEMA = LIGHT_OPTIONS.config_entry_schema()
 
 
 async def async_setup_platform(

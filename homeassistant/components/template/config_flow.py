@@ -21,7 +21,6 @@ from homeassistant.const import (
     CONF_CONDITION,
     CONF_DEVICE_CLASS,
     CONF_DEVICE_ID,
-    CONF_HS,
     CONF_LATITUDE,
     CONF_LONGITUDE,
     CONF_NAME,
@@ -108,12 +107,10 @@ from .fan import (
 )
 from .helpers import async_validate_actions
 from .light import (
-    CONF_HS_ACTION,
-    CONF_LEVEL,
-    CONF_LEVEL_ACTION,
     CONF_TEMPERATURE,
     CONF_TEMPERATURE_ACTION,
     CONF_TEMPERATURE_KELVIN,
+    LIGHT_OPTIONS,
     async_create_preview_light,
 )
 from .lock import CONF_LOCK, CONF_OPEN, CONF_UNLOCK, async_create_preview_lock
@@ -196,15 +193,6 @@ _REQUIRED_OPTIONS: dict[str, tuple[tuple[str, str, str], ...]] = {
     Platform.CLIMATE: (
         (CONF_TARGET_TEMPERATURE, SET_TEMPERATURE_ACTION, "set_temperature_required"),
     ),
-    Platform.LIGHT: (
-        (CONF_HS, CONF_HS_ACTION, "hs_action_required"),
-        (CONF_LEVEL, CONF_LEVEL_ACTION, "level_action_required"),
-        (
-            CONF_TEMPERATURE_KELVIN,
-            CONF_TEMPERATURE_ACTION,
-            "temperature_action_required",
-        ),
-    ),
     Platform.MEDIA_PLAYER: (
         (CONF_SOURCE, CONF_SOURCE_LIST, "source_list_required"),
         (CONF_SELECT_SOURCE_ACTION, CONF_SOURCE_LIST, "source_list_required"),
@@ -242,9 +230,6 @@ _BINARY_SENSOR_DELAY_SECTION = "delay_options"
 _CLIMATE_HVAC_MODE_SECTION = "hvac_mode_options"
 _CLIMATE_TEMPERATURE_SECTION = "temperature_options"
 _FAN_SPEED_SECTION = "speed_options"
-_LIGHT_BRIGHTNESS_SECTION = "brightness_options"
-_LIGHT_HS_SECTION = "hs_options"
-_LIGHT_COLOR_TEMPERATURE_SECTION = "color_temperature_options"
 _MEDIA_PLAYER_MUTE_SECTION = "mute_options"
 _MEDIA_PLAYER_PLAYBACK_SECTION = "playback_options"
 _MEDIA_PLAYER_SOURCE_SECTION = "source_options"
@@ -260,6 +245,7 @@ _WEATHER_FORECAST_SECTION = "forecast_options"
 
 _PLATFORM_OPTIONS: dict[str, TemplatePlatformOptions] = {
     Platform.COVER: COVER_OPTIONS,
+    Platform.LIGHT: LIGHT_OPTIONS,
 }
 
 # Device class can only be chosen when the entity is created.
@@ -441,43 +427,6 @@ def generate_schema(
             probatio.Optional(
                 CONF_VERIFY_SSL, default=True
             ): selector.BooleanSelector(),
-        }
-
-    if domain == Platform.LIGHT:
-        schema |= {
-            probatio.Optional(CONF_STATE): selector.TemplateSelector(),
-            probatio.Required(CONF_TURN_ON): selector.ActionSelector(),
-            probatio.Required(CONF_TURN_OFF): selector.ActionSelector(),
-        }
-        color_temperature: dict[probatio.Marker, Any] = {
-            probatio.Optional(CONF_TEMPERATURE_KELVIN): selector.TemplateSelector(),
-        }
-        # The deprecated temperature option is only shown to existing helpers
-        if options and CONF_TEMPERATURE in options:
-            color_temperature |= {
-                probatio.Optional(CONF_TEMPERATURE): selector.TemplateSelector(
-                    selector.TemplateSelectorConfig(read_only=True)
-                ),
-            }
-        color_temperature |= {
-            probatio.Optional(CONF_TEMPERATURE_ACTION): selector.ActionSelector(),
-        }
-        schema |= {
-            probatio.Optional(_LIGHT_BRIGHTNESS_SECTION): collapsible_section(
-                {
-                    probatio.Optional(CONF_LEVEL): selector.TemplateSelector(),
-                    probatio.Optional(CONF_LEVEL_ACTION): selector.ActionSelector(),
-                }
-            ),
-            probatio.Optional(_LIGHT_HS_SECTION): collapsible_section(
-                {
-                    probatio.Optional(CONF_HS): selector.TemplateSelector(),
-                    probatio.Optional(CONF_HS_ACTION): selector.ActionSelector(),
-                }
-            ),
-            probatio.Optional(_LIGHT_COLOR_TEMPERATURE_SECTION): collapsible_section(
-                color_temperature
-            ),
         }
 
     if domain == Platform.LOCK:
@@ -836,11 +785,6 @@ def _stored_options_schema(
     return _schema
 
 
-async def _light_options_schema(handler: SchemaCommonFlowHandler) -> probatio.Schema:
-    """Return the light options schema for the options of the config entry."""
-    return options_schema(Platform.LIGHT, options=handler.options)
-
-
 async def _options_suggested_values(
     handler: SchemaCommonFlowHandler,
 ) -> dict[str, Any]:
@@ -954,7 +898,7 @@ def validate_user_input(
     For sensors: Validate unit of measurement.
     For platforms with option definitions: Validate the rules between options.
     For all domains: Validate actions like the entity does when it is set up.
-    For climates, lights, media players, vacuums and water heaters: Validate
+    For climates, media players, vacuums and water heaters: Validate
     options that require another option.
     For all domaines: Flatten sections and set template type.
     """
@@ -1195,7 +1139,7 @@ OPTIONS_FLOW = {
         suggested_values=_options_suggested_values,
     ),
     Platform.LIGHT: SchemaFlowFormStep(
-        _light_options_schema,
+        _stored_options_schema(Platform.LIGHT),
         preview="template",
         validate_user_input=validate_user_input(Platform.LIGHT),
         suggested_values=_options_suggested_values,

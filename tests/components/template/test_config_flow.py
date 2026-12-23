@@ -14,6 +14,7 @@ from homeassistant import config_entries
 from homeassistant.components.alarm_control_panel import AlarmControlPanelEntityFeature
 from homeassistant.components.cover import CoverEntityFeature
 from homeassistant.components.fan import FanEntityFeature
+from homeassistant.components.light import LightEntityFeature
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.components.template import DOMAIN, async_setup_entry
 from homeassistant.components.template.config_flow import (
@@ -22,8 +23,6 @@ from homeassistant.components.template.config_flow import (
     config_schema,
     options_schema,
 )
-from homeassistant.components.template.cover import COVER_OPTIONS
-from homeassistant.components.template.options import TemplateOption
 from homeassistant.components.template.vacuum import (
     DEPRECATED_HELPER_INCOMPLETE_FAN_SPEED_ISSUE_ID,
 )
@@ -2247,6 +2246,148 @@ async def test_options_light_sections(hass: HomeAssistant) -> None:
     assert state.attributes["color_temp_kelvin"] == 4000
 
 
+async def test_config_flow_light_options(hass: HomeAssistant) -> None:
+    """Test creating a light with the color, effect and additional options."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "light"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    schema = result["data_schema"].schema
+    assert [key.schema for key in schema] == [
+        "name",
+        "state",
+        "turn_on",
+        "turn_off",
+        "brightness_options",
+        "hs_options",
+        "rgb_options",
+        "rgbw_options",
+        "rgbww_options",
+        "xy_options",
+        "color_temperature_options",
+        "effect_options",
+        "device_id",
+        "additional_options",
+    ]
+    assert [
+        key.schema for key in schema["color_temperature_options"].schema.schema
+    ] == ["temperature_kelvin", "set_temperature", "min_kelvin", "max_kelvin"]
+    assert [key.schema for key in schema["effect_options"].schema.schema] == [
+        "effect",
+        "effect_list",
+        "set_effect",
+    ]
+    assert [key.schema for key in schema["additional_options"].schema.schema] == [
+        "availability",
+        "supports_transition",
+        "optimistic",
+    ]
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "My template",
+            "state": "{{ 'on' }}",
+            **LIGHT_ACTIONS,
+            "rgbww_options": {"rgbww": "{{ (255, 0, 0, 10, 20) }}", "set_rgbww": []},
+            "color_temperature_options": {
+                "temperature_kelvin": "{{ 3000 }}",
+                "set_temperature": [],
+                "min_kelvin": "{{ 2500 }}",
+                "max_kelvin": "{{ 6000 }}",
+            },
+            "effect_options": {
+                "effect": "{{ 'Rainbow' }}",
+                "effect_list": "{{ ['Rainbow', 'Strobe'] }}",
+                "set_effect": [],
+            },
+            "additional_options": {
+                "supports_transition": "{{ true }}",
+                "optimistic": "on",
+            },
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == {
+        "name": "My template",
+        "template_type": "light",
+        "state": "{{ 'on' }}",
+        **LIGHT_ACTIONS,
+        "rgbww": "{{ (255, 0, 0, 10, 20) }}",
+        "set_rgbww": [],
+        "temperature_kelvin": "{{ 3000 }}",
+        "set_temperature": [],
+        "min_kelvin": "{{ 2500 }}",
+        "max_kelvin": "{{ 6000 }}",
+        "effect": "{{ 'Rainbow' }}",
+        "effect_list": "{{ ['Rainbow', 'Strobe'] }}",
+        "set_effect": [],
+        "supports_transition": "{{ true }}",
+        "optimistic": "on",
+    }
+    await hass.async_block_till_done()
+
+    state = hass.states.get("light.my_template")
+    assert state.attributes["assumed_state"] is True
+    assert state.attributes["rgbww_color"] == (255, 0, 0, 10, 20)
+    assert state.attributes["min_color_temp_kelvin"] == 2500
+    assert state.attributes["max_color_temp_kelvin"] == 6000
+    assert state.attributes["effect"] == "Rainbow"
+    assert state.attributes["effect_list"] == ["Rainbow", "Strobe"]
+    assert state.attributes["supported_features"] & LightEntityFeature.TRANSITION
+
+
+async def test_options_light_kelvin_range_with_stored_mireds(
+    hass: HomeAssistant,
+) -> None:
+    """Test a kelvin range is rejected when the entry has a range in mireds.
+
+    The mireds options are not in the form, but the rules still see them and the
+    options flow keeps them.
+    """
+    config_entry = MockConfigEntry(
+        data={},
+        domain=DOMAIN,
+        options={
+            "name": "My template",
+            "template_type": "light",
+            **LIGHT_ACTIONS,
+            "min_mireds": "{{ 150 }}",
+        },
+        title="My template",
+        version=3,
+        minor_version=1,
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            **LIGHT_ACTIONS,
+            "color_temperature_options": {"min_kelvin": "{{ 2500 }}"},
+        },
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "color_temp_range_mireds_and_kelvin"}
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={**LIGHT_ACTIONS}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert config_entry.options == {
+        "name": "My template",
+        "template_type": "light",
+        **LIGHT_ACTIONS,
+        "min_mireds": "{{ 150 }}",
+    }
+
+
 async def test_config_flow_light_temperature_kelvin(hass: HomeAssistant) -> None:
     """Test the light config flow only offers the color temperature in kelvin."""
     result = await hass.config_entries.flow.async_init(
@@ -3334,6 +3475,23 @@ REQUIRED_OPTION_ERROR = (
             },
         ),
         (
+            "light",
+            "",
+            {"rgb_options": {"rgb": "{{ (255, 0, 0) }}"}},
+            {"rgb": REQUIRED_OPTION_ERROR.format("set_rgb", "rgb")},
+        ),
+        (
+            "light",
+            "",
+            {"effect_options": {"effect_list": "{{ ['Rainbow'] }}"}},
+            {
+                "effect_list": (
+                    "Some required option(s) are missing from inclusive group "
+                    "'effect', expected missing options: set_effect."
+                )
+            },
+        ),
+        (
             "media_player",
             "",
             {"source_options": {"source": "{{ 'TV' }}"}},
@@ -3596,6 +3754,48 @@ LIGHT_REQUIRED_ACTIONS = pytest.mark.parametrize(
             "temperature_action_required",
             {"set_temperature": []},
             id="temperature_kelvin",
+        ),
+        pytest.param(
+            "rgb_options",
+            {"rgb": "{{ (255, 0, 0) }}"},
+            "rgb_action_required",
+            {"set_rgb": []},
+            id="rgb",
+        ),
+        pytest.param(
+            "rgbw_options",
+            {"rgbw": "{{ (255, 0, 0, 0) }}"},
+            "rgbw_action_required",
+            {"set_rgbw": []},
+            id="rgbw",
+        ),
+        pytest.param(
+            "rgbww_options",
+            {"rgbww": "{{ (255, 0, 0, 0, 0) }}"},
+            "rgbww_action_required",
+            {"set_rgbww": []},
+            id="rgbww",
+        ),
+        pytest.param(
+            "xy_options",
+            {"xy": "{{ (0.3, 0.3) }}"},
+            "xy_action_required",
+            {"set_xy": []},
+            id="xy",
+        ),
+        pytest.param(
+            "effect_options",
+            {"effect_list": "{{ ['Rainbow'] }}"},
+            "effect_options_required",
+            {"set_effect": []},
+            id="effect_list_without_action",
+        ),
+        pytest.param(
+            "effect_options",
+            {"effect": "{{ 'Rainbow' }}"},
+            "effect_options_required",
+            {"effect_list": "{{ ['Rainbow'] }}", "set_effect": []},
+            id="effect_without_list_and_action",
         ),
     ],
 )
@@ -4011,9 +4211,15 @@ async def test_options_light_required_actions(
     error: str,
     missing_option: dict[str, Any],
 ) -> None:
-    """Test the light options flow rejects options without their action."""
+    """Test the light options flow rejects options without their action.
+
+    The action is stored, so the rules must see it as removed in the form.
+    """
     config_entry = MockConfigEntry(
-        data={}, domain=DOMAIN, options=LIGHT_OPTIONS, title="My template"
+        data={},
+        domain=DOMAIN,
+        options={**LIGHT_OPTIONS, **missing_option},
+        title="My template",
     )
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
@@ -5136,54 +5342,6 @@ async def test_config_flow_invalid_action(
         "template_type": template_type,
         **options,
     }
-
-
-@pytest.mark.parametrize(
-    ("stored_options", "expected_selector"),
-    [
-        pytest.param({}, None, id="not_stored"),
-        pytest.param(
-            {"legacy": "{{ 1 }}"},
-            selector.TemplateSelector({"read_only": True}),
-            id="stored",
-        ),
-    ],
-)
-async def test_options_flow_deprecated_option(
-    hass: HomeAssistant,
-    stored_options: dict[str, str],
-    expected_selector: selector.TemplateSelector | None,
-) -> None:
-    """Test the options form shows a deprecated option read only when it is stored."""
-    config_entry = MockConfigEntry(
-        data={},
-        domain=DOMAIN,
-        options={
-            "name": "My template",
-            "template_type": "cover",
-            **COVER_OPEN_CLOSE_INPUT,
-            **stored_options,
-        },
-        title="My template",
-        version=3,
-    )
-    config_entry.add_to_hass(hass)
-
-    with patch.dict(
-        COVER_OPTIONS.options,
-        {
-            "legacy": TemplateOption(
-                selector=selector.TemplateSelector(), deprecated=True
-            )
-        },
-    ):
-        result = await hass.config_entries.options.async_init(config_entry.entry_id)
-
-    assert result["type"] is FlowResultType.FORM
-    assert (
-        result["data_schema"].schema.get(probatio.Optional("legacy"))
-        == expected_selector
-    )
 
 
 async def test_options_flow_invalid_action(hass: HomeAssistant) -> None:

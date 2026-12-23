@@ -2623,6 +2623,26 @@ async def test_setup_config_entry(
     assert state == snapshot
 
 
+@pytest.mark.parametrize(
+    ("optimistic", "assumed_state"),
+    [
+        pytest.param(True, True, id="optimistic"),
+        pytest.param(False, None, id="not_optimistic"),
+    ],
+)
+async def test_setup_config_entry_optimistic(
+    hass: HomeAssistant, optimistic: bool, assumed_state: bool | None
+) -> None:
+    """Test a config entry accepts the optimistic option."""
+    await _async_setup_light_config_entry(
+        hass, {"state": "{{ 'on' }}", "optimistic": optimistic}
+    )
+
+    state = hass.states.get("light.my_template")
+    assert state is not None
+    assert state.attributes.get("assumed_state") is assumed_state
+
+
 async def _async_setup_light_config_entry(
     hass: HomeAssistant, options: dict[str, Any]
 ) -> MockConfigEntry:
