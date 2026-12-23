@@ -2624,19 +2624,24 @@ async def test_setup_config_entry(
 
 
 @pytest.mark.parametrize(
-    ("optimistic", "assumed_state"),
+    ("options", "assumed_state"),
     [
-        pytest.param(True, True, id="optimistic"),
-        pytest.param(False, None, id="not_optimistic"),
+        pytest.param(
+            {"state": "{{ 'on' }}", "optimistic": True},
+            True,
+            id="optimistic_with_state_template",
+        ),
+        pytest.param({"optimistic": False}, None, id="not_optimistic_without_state"),
     ],
 )
 async def test_setup_config_entry_optimistic(
-    hass: HomeAssistant, optimistic: bool, assumed_state: bool | None
+    hass: HomeAssistant, options: dict[str, Any], assumed_state: bool | None
 ) -> None:
-    """Test a config entry accepts the optimistic option."""
-    await _async_setup_light_config_entry(
-        hass, {"state": "{{ 'on' }}", "optimistic": optimistic}
-    )
+    """Test a config entry overrides the default optimistic behavior.
+
+    Without the option, a light is optimistic when it has no state template.
+    """
+    await _async_setup_light_config_entry(hass, options)
 
     state = hass.states.get("light.my_template")
     assert state is not None

@@ -415,7 +415,7 @@
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
               "optimistic": "Defines whether the light updates its state right away when an action runs, without waiting for the templates. If not set, the light is optimistic when it has no state template.",
-              "supports_transition": "Defines a template to get whether the light supports transitions. When it renders `True`, the actions receive the `transition` variable."
+              "supports_transition": "Defines a template to get whether the light supports transitions. When it renders `True`, the actions receive the `transition` variable when a transition is requested."
             },
             "name": "[%key:component::template::common::additional_options%]"
           },

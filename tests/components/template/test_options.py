@@ -10,6 +10,7 @@ import probatio
 import pytest
 
 from homeassistant.components.template.options import (
+    Rule,
     TemplateOption,
     TemplatePlatformOptions,
 )
@@ -72,3 +73,48 @@ def test_flow_schema_required_section() -> None:
         "required_in_section",
         "optional_in_section",
     ]
+
+
+def test_flow_schema_deprecated_option_keeps_definition() -> None:
+    """Test showing a deprecated option read only does not change its definition."""
+    template_selector = selector.TemplateSelector()
+    options = TemplatePlatformOptions(
+        domain=Platform.SWITCH,
+        options={
+            "deprecated": TemplateOption(selector=template_selector, deprecated=True)
+        },
+    )
+
+    schema = options.flow_schema("options", {"deprecated": "{{ 1 }}"})
+
+    assert schema[probatio.Optional("deprecated")] == selector.TemplateSelector(
+        {"read_only": True}
+    )
+    assert template_selector == selector.TemplateSelector()
+
+
+def test_preview_errors_keep_first_error_of_field() -> None:
+    """Test the preview shows the first broken rule of a field, like saving does."""
+    options = TemplatePlatformOptions(
+        domain=Platform.SWITCH,
+        options={
+            "first": TemplateOption(selector=selector.TemplateSelector()),
+            "second": TemplateOption(selector=selector.TemplateSelector()),
+        },
+        rules=(
+            Rule(
+                validator=probatio.AtLeastOne("first"),
+                error="first_required",
+                field="first",
+            ),
+            Rule(
+                validator=probatio.AtLeastOne("second"),
+                error="second_required",
+                field="first",
+            ),
+        ),
+    )
+
+    assert options.preview_errors({}, {}) == {
+        "first": "at least one of ['first'] is required"
+    }
