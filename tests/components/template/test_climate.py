@@ -885,26 +885,27 @@ async def test_target_temperature_low_template(
     [ConfigurationStyle.MODERN, ConfigurationStyle.TRIGGER],
 )
 @pytest.mark.parametrize(
-    "config",
+    ("option", "missing_option"),
     [
-        {"target_temperature_high": 30, **MINIMUM_REQUIREMENTS},
-        {"target_temperature_low": 30, **MINIMUM_REQUIREMENTS},
+        ("target_temperature_high", "target_temperature_low"),
+        ("target_temperature_low", "target_temperature_high"),
     ],
 )
 async def test_bad_target_temperature_range_config(
     hass: HomeAssistant,
     style: ConfigurationStyle,
-    config: ConfigType,
+    option: str,
+    missing_option: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test a bad target temperature range configuration."""
     platform = TEST_CLIMATE
-    await setup_entity(hass, platform, style, 0, config)
+    await setup_entity(hass, platform, style, 0, {option: 30, **MINIMUM_REQUIREMENTS})
     assert len(hass.states.async_all(platform.domain)) == 0
     assert (
-        "Invalid config for 'template': some but not all values in the same group of inclusion 'temperature_limits'"
-        in caplog.text
-    )
+        f"Invalid config for 'template': Required option: '{missing_option}' is"
+        f" missing for option '{option}'"
+    ) in caplog.text
 
 
 @pytest.mark.parametrize(
@@ -1699,7 +1700,7 @@ async def test_bad_step_options(
 )
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [(0.5, 1.5), (0.1, 1.4), (1, 1)],
+    [(0.5, 1.5), (0.1, 1.4), (1, 1), ("0.5", 1.5), ("1", 1)],
 )
 async def test_precision_option(
     hass: HomeAssistant, style: ConfigurationStyle, value: float, expected: float

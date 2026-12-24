@@ -17,14 +17,20 @@
   "config": {
     "error": {
       "away_mode_actions_required": "Actions on turn away mode on and off are required when an away mode is set, and must be set together.",
+      "fan_mode_options_required": "The fan modes and the actions on set fan mode must be set together, and are required when a fan mode is set.",
       "fan_speeds_required": "Fan speeds are required when a fan speed or the set fan speed action is set.",
       "hs_action_required": "Actions on set HS color are required when an HS color is set.",
       "invalid_action": "One or more actions are not valid. Check the actions for missing or incorrect fields, devices or entities.",
       "level_action_required": "Actions on set level are required when a brightness level is set.",
       "open_or_position_action_required": "At least one of the actions on open or the actions on set position is required.",
+      "preset_mode_options_required": "The preset modes and the actions on set preset mode must be set together, and are required when a preset mode is set.",
       "set_fan_speed_required": "A set fan speed action is required when fan speeds are set.",
+      "set_humidity_required": "Actions on set humidity are required when a target humidity is set.",
       "set_temperature_required": "Actions on set temperature are required when a target temperature is set.",
       "source_list_required": "A source list is required when a source or the select source actions are set.",
+      "swing_horizontal_mode_options_required": "The horizontal swing modes and the actions on set horizontal swing mode must be set together, and are required when a horizontal swing mode is set.",
+      "swing_mode_options_required": "The swing modes and the actions on set swing mode must be set together, and are required when a swing mode is set.",
+      "target_temperature_range_required": "The lower and upper target temperatures must be set together.",
       "temperature_action_required": "Actions on set color temperature are required when a color temperature is set.",
       "tilt_action_required": "Actions on set tilt position are required when a tilt position, an open tilt position, closed tilt positions or tilt angles are set.",
       "tilt_angles_required": "The tilt start angle and the tilt end angle must be set together.",
@@ -156,12 +162,46 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "optimistic": "[%key:component::template::common::optimistic%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "optimistic": "Defines whether the climate updates its HVAC mode right away when an action runs, without waiting for the templates. If not set, the climate is optimistic when it has no HVAC mode template. Other values without a template always update right away."
             },
             "name": "[%key:component::template::common::additional_options%]"
+          },
+          "fan_mode_options": {
+            "data": {
+              "fan_mode": "[%key:component::climate::entity_component::_::state_attributes::fan_mode::name%]",
+              "fan_modes": "[%key:component::climate::entity_component::_::state_attributes::fan_modes::name%]",
+              "set_fan_mode": "Actions on set fan mode"
+            },
+            "data_description": {
+              "fan_mode": "Defines a template for the current fan mode. It must be one of the fan modes.",
+              "fan_modes": "Defines a template for the list of available fan modes. Required together with the actions on set fan mode.",
+              "set_fan_mode": "Defines actions to run when the climate is given a `set_fan_mode` command. Receives variable `fan_mode`. Required together with the fan modes."
+            },
+            "name": "Fan mode"
+          },
+          "humidity_options": {
+            "data": {
+              "current_humidity": "[%key:component::climate::entity_component::_::state_attributes::current_humidity::name%]",
+              "max_humidity": "[%key:component::climate::entity_component::_::state_attributes::max_humidity::name%]",
+              "min_humidity": "[%key:component::climate::entity_component::_::state_attributes::min_humidity::name%]",
+              "set_humidity": "Actions on set humidity",
+              "target_humidity": "[%key:component::climate::entity_component::_::state_attributes::humidity::name%]",
+              "target_humidity_step": "Target humidity step"
+            },
+            "data_description": {
+              "current_humidity": "Defines a template for the current humidity, from 0 to 100.",
+              "max_humidity": "The highest target humidity. Defaults to 99%.",
+              "min_humidity": "The lowest target humidity. Defaults to 30%.",
+              "set_humidity": "Defines actions to run when the climate is given a `set_humidity` command. Receives variable `humidity`.",
+              "target_humidity": "Defines a template for the target humidity. Requires the actions on set humidity.",
+              "target_humidity_step": "The step size to increase or decrease the target humidity. The target humidity is rounded to this step before the actions run."
+            },
+            "name": "Humidity"
           },
           "hvac_mode_options": {
             "data": {
@@ -178,19 +218,68 @@
             },
             "name": "HVAC mode"
           },
+          "preset_mode_options": {
+            "data": {
+              "preset_mode": "[%key:component::climate::entity_component::_::state_attributes::preset_mode::name%]",
+              "preset_modes": "[%key:component::climate::entity_component::_::state_attributes::preset_modes::name%]",
+              "set_preset_mode": "Actions on set preset mode"
+            },
+            "data_description": {
+              "preset_mode": "Defines a template for the current preset mode. It must be one of the preset modes.",
+              "preset_modes": "Defines a template for the list of available preset modes. Required together with the actions on set preset mode.",
+              "set_preset_mode": "Defines actions to run when the climate is given a `set_preset_mode` command. Receives variable `preset_mode`. Required together with the preset modes."
+            },
+            "name": "Preset"
+          },
+          "swing_horizontal_mode_options": {
+            "data": {
+              "set_swing_horizontal_mode": "Actions on set horizontal swing mode",
+              "swing_horizontal_mode": "[%key:component::climate::entity_component::_::state_attributes::swing_horizontal_mode::name%]",
+              "swing_horizontal_modes": "[%key:component::climate::entity_component::_::state_attributes::swing_horizontal_modes::name%]"
+            },
+            "data_description": {
+              "set_swing_horizontal_mode": "Defines actions to run when the climate is given a `set_swing_horizontal_mode` command. Receives variable `swing_horizontal_mode`. Required together with the horizontal swing modes.",
+              "swing_horizontal_mode": "Defines a template for the current horizontal swing mode. It must be one of the horizontal swing modes.",
+              "swing_horizontal_modes": "Defines a template for the list of available horizontal swing modes. Required together with the actions on set horizontal swing mode."
+            },
+            "name": "Horizontal swing mode"
+          },
+          "swing_mode_options": {
+            "data": {
+              "set_swing_mode": "Actions on set swing mode",
+              "swing_mode": "[%key:component::climate::entity_component::_::state_attributes::swing_mode::name%]",
+              "swing_modes": "[%key:component::climate::entity_component::_::state_attributes::swing_modes::name%]"
+            },
+            "data_description": {
+              "set_swing_mode": "Defines actions to run when the climate is given a `set_swing_mode` command. Receives variable `swing_mode`. Required together with the swing modes.",
+              "swing_mode": "Defines a template for the current swing mode. It must be one of the swing modes.",
+              "swing_modes": "Defines a template for the list of available swing modes. Required together with the actions on set swing mode."
+            },
+            "name": "Swing mode"
+          },
           "temperature_options": {
             "data": {
               "current_temperature": "[%key:component::climate::entity_component::_::state_attributes::current_temperature::name%]",
               "max_temperature": "[%key:component::climate::entity_component::_::state_attributes::max_temp::name%]",
               "min_temperature": "[%key:component::climate::entity_component::_::state_attributes::min_temp::name%]",
+              "precision": "Precision",
               "set_temperature": "Actions on set temperature",
               "target_temperature": "[%key:component::climate::entity_component::_::state_attributes::temperature::name%]",
+              "target_temperature_high": "[%key:component::climate::entity_component::_::state_attributes::target_temp_high::name%]",
+              "target_temperature_low": "[%key:component::climate::entity_component::_::state_attributes::target_temp_low::name%]",
+              "target_temperature_step": "[%key:component::climate::entity_component::_::state_attributes::target_temp_step::name%]",
               "temperature_unit": "[%key:component::template::common::temperature_unit%]"
             },
             "data_description": {
               "current_temperature": "Defines a template for the current temperature.",
+              "max_temperature": "The highest target temperature. Defaults to 35 °C.",
+              "min_temperature": "The lowest target temperature. Defaults to 7 °C.",
+              "precision": "The precision of the temperatures shown in the frontend. If not set, it is 0.1 when Home Assistant uses Celsius and 1 otherwise.",
               "set_temperature": "Defines actions to run when the climate is given a `set_temperature` command. Receives variable `hvac_mode`, `temperature`, `target_temp_high`, and `target_temp_low`. If `hvac_mode` is received, the `set_hvac_mode` actions are executed before the actions in `set_temperature`.",
               "target_temperature": "Defines a template for the target temperature.",
+              "target_temperature_high": "Defines a template for the upper target temperature of a range. Must be set together with the lower target temperature, and requires the actions on set temperature.",
+              "target_temperature_low": "Defines a template for the lower target temperature of a range. Must be set together with the upper target temperature, and requires the actions on set temperature.",
+              "target_temperature_step": "The step size to increase or decrease the target temperature. The target temperatures are rounded to this step before the actions run.",
               "temperature_unit": "[%key:component::template::common::temperature_unit_description%]"
             },
             "name": "Temperature"
@@ -1047,14 +1136,20 @@
   "options": {
     "error": {
       "away_mode_actions_required": "[%key:component::template::config::error::away_mode_actions_required%]",
+      "fan_mode_options_required": "[%key:component::template::config::error::fan_mode_options_required%]",
       "fan_speeds_required": "[%key:component::template::config::error::fan_speeds_required%]",
       "hs_action_required": "[%key:component::template::config::error::hs_action_required%]",
       "invalid_action": "[%key:component::template::config::error::invalid_action%]",
       "level_action_required": "[%key:component::template::config::error::level_action_required%]",
       "open_or_position_action_required": "[%key:component::template::config::error::open_or_position_action_required%]",
+      "preset_mode_options_required": "[%key:component::template::config::error::preset_mode_options_required%]",
       "set_fan_speed_required": "[%key:component::template::config::error::set_fan_speed_required%]",
+      "set_humidity_required": "[%key:component::template::config::error::set_humidity_required%]",
       "set_temperature_required": "[%key:component::template::config::error::set_temperature_required%]",
       "source_list_required": "[%key:component::template::config::error::source_list_required%]",
+      "swing_horizontal_mode_options_required": "[%key:component::template::config::error::swing_horizontal_mode_options_required%]",
+      "swing_mode_options_required": "[%key:component::template::config::error::swing_mode_options_required%]",
+      "target_temperature_range_required": "[%key:component::template::config::error::target_temperature_range_required%]",
       "temperature_action_required": "[%key:component::template::config::error::temperature_action_required%]",
       "tilt_action_required": "[%key:component::template::config::error::tilt_action_required%]",
       "tilt_angles_required": "[%key:component::template::config::error::tilt_angles_required%]",
@@ -1182,12 +1277,46 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "optimistic": "[%key:component::template::common::optimistic%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "optimistic": "[%key:component::template::config::step::climate::sections::additional_options::data_description::optimistic%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
+          },
+          "fan_mode_options": {
+            "data": {
+              "fan_mode": "[%key:component::climate::entity_component::_::state_attributes::fan_mode::name%]",
+              "fan_modes": "[%key:component::climate::entity_component::_::state_attributes::fan_modes::name%]",
+              "set_fan_mode": "[%key:component::template::config::step::climate::sections::fan_mode_options::data::set_fan_mode%]"
+            },
+            "data_description": {
+              "fan_mode": "[%key:component::template::config::step::climate::sections::fan_mode_options::data_description::fan_mode%]",
+              "fan_modes": "[%key:component::template::config::step::climate::sections::fan_mode_options::data_description::fan_modes%]",
+              "set_fan_mode": "[%key:component::template::config::step::climate::sections::fan_mode_options::data_description::set_fan_mode%]"
+            },
+            "name": "[%key:component::template::config::step::climate::sections::fan_mode_options::name%]"
+          },
+          "humidity_options": {
+            "data": {
+              "current_humidity": "[%key:component::climate::entity_component::_::state_attributes::current_humidity::name%]",
+              "max_humidity": "[%key:component::climate::entity_component::_::state_attributes::max_humidity::name%]",
+              "min_humidity": "[%key:component::climate::entity_component::_::state_attributes::min_humidity::name%]",
+              "set_humidity": "[%key:component::template::config::step::climate::sections::humidity_options::data::set_humidity%]",
+              "target_humidity": "[%key:component::climate::entity_component::_::state_attributes::humidity::name%]",
+              "target_humidity_step": "[%key:component::template::config::step::climate::sections::humidity_options::data::target_humidity_step%]"
+            },
+            "data_description": {
+              "current_humidity": "[%key:component::template::config::step::climate::sections::humidity_options::data_description::current_humidity%]",
+              "max_humidity": "[%key:component::template::config::step::climate::sections::humidity_options::data_description::max_humidity%]",
+              "min_humidity": "[%key:component::template::config::step::climate::sections::humidity_options::data_description::min_humidity%]",
+              "set_humidity": "[%key:component::template::config::step::climate::sections::humidity_options::data_description::set_humidity%]",
+              "target_humidity": "[%key:component::template::config::step::climate::sections::humidity_options::data_description::target_humidity%]",
+              "target_humidity_step": "[%key:component::template::config::step::climate::sections::humidity_options::data_description::target_humidity_step%]"
+            },
+            "name": "[%key:component::template::config::step::climate::sections::humidity_options::name%]"
           },
           "hvac_mode_options": {
             "data": {
@@ -1204,19 +1333,68 @@
             },
             "name": "[%key:component::template::config::step::climate::sections::hvac_mode_options::name%]"
           },
+          "preset_mode_options": {
+            "data": {
+              "preset_mode": "[%key:component::climate::entity_component::_::state_attributes::preset_mode::name%]",
+              "preset_modes": "[%key:component::climate::entity_component::_::state_attributes::preset_modes::name%]",
+              "set_preset_mode": "[%key:component::template::config::step::climate::sections::preset_mode_options::data::set_preset_mode%]"
+            },
+            "data_description": {
+              "preset_mode": "[%key:component::template::config::step::climate::sections::preset_mode_options::data_description::preset_mode%]",
+              "preset_modes": "[%key:component::template::config::step::climate::sections::preset_mode_options::data_description::preset_modes%]",
+              "set_preset_mode": "[%key:component::template::config::step::climate::sections::preset_mode_options::data_description::set_preset_mode%]"
+            },
+            "name": "[%key:component::template::config::step::climate::sections::preset_mode_options::name%]"
+          },
+          "swing_horizontal_mode_options": {
+            "data": {
+              "set_swing_horizontal_mode": "[%key:component::template::config::step::climate::sections::swing_horizontal_mode_options::data::set_swing_horizontal_mode%]",
+              "swing_horizontal_mode": "[%key:component::climate::entity_component::_::state_attributes::swing_horizontal_mode::name%]",
+              "swing_horizontal_modes": "[%key:component::climate::entity_component::_::state_attributes::swing_horizontal_modes::name%]"
+            },
+            "data_description": {
+              "set_swing_horizontal_mode": "[%key:component::template::config::step::climate::sections::swing_horizontal_mode_options::data_description::set_swing_horizontal_mode%]",
+              "swing_horizontal_mode": "[%key:component::template::config::step::climate::sections::swing_horizontal_mode_options::data_description::swing_horizontal_mode%]",
+              "swing_horizontal_modes": "[%key:component::template::config::step::climate::sections::swing_horizontal_mode_options::data_description::swing_horizontal_modes%]"
+            },
+            "name": "[%key:component::template::config::step::climate::sections::swing_horizontal_mode_options::name%]"
+          },
+          "swing_mode_options": {
+            "data": {
+              "set_swing_mode": "[%key:component::template::config::step::climate::sections::swing_mode_options::data::set_swing_mode%]",
+              "swing_mode": "[%key:component::climate::entity_component::_::state_attributes::swing_mode::name%]",
+              "swing_modes": "[%key:component::climate::entity_component::_::state_attributes::swing_modes::name%]"
+            },
+            "data_description": {
+              "set_swing_mode": "[%key:component::template::config::step::climate::sections::swing_mode_options::data_description::set_swing_mode%]",
+              "swing_mode": "[%key:component::template::config::step::climate::sections::swing_mode_options::data_description::swing_mode%]",
+              "swing_modes": "[%key:component::template::config::step::climate::sections::swing_mode_options::data_description::swing_modes%]"
+            },
+            "name": "[%key:component::template::config::step::climate::sections::swing_mode_options::name%]"
+          },
           "temperature_options": {
             "data": {
               "current_temperature": "[%key:component::climate::entity_component::_::state_attributes::current_temperature::name%]",
               "max_temperature": "[%key:component::climate::entity_component::_::state_attributes::max_temp::name%]",
               "min_temperature": "[%key:component::climate::entity_component::_::state_attributes::min_temp::name%]",
+              "precision": "[%key:component::template::config::step::climate::sections::temperature_options::data::precision%]",
               "set_temperature": "[%key:component::template::config::step::climate::sections::temperature_options::data::set_temperature%]",
               "target_temperature": "[%key:component::climate::entity_component::_::state_attributes::temperature::name%]",
+              "target_temperature_high": "[%key:component::climate::entity_component::_::state_attributes::target_temp_high::name%]",
+              "target_temperature_low": "[%key:component::climate::entity_component::_::state_attributes::target_temp_low::name%]",
+              "target_temperature_step": "[%key:component::climate::entity_component::_::state_attributes::target_temp_step::name%]",
               "temperature_unit": "[%key:component::template::common::temperature_unit%]"
             },
             "data_description": {
               "current_temperature": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::current_temperature%]",
+              "max_temperature": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::max_temperature%]",
+              "min_temperature": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::min_temperature%]",
+              "precision": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::precision%]",
               "set_temperature": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::set_temperature%]",
               "target_temperature": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::target_temperature%]",
+              "target_temperature_high": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::target_temperature_high%]",
+              "target_temperature_low": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::target_temperature_low%]",
+              "target_temperature_step": "[%key:component::template::config::step::climate::sections::temperature_options::data_description::target_temperature_step%]",
               "temperature_unit": "[%key:component::template::common::temperature_unit_description%]"
             },
             "name": "[%key:component::template::config::step::climate::sections::temperature_options::name%]"

@@ -22,15 +22,19 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_NAME,
+    CONF_OPTIMISTIC,
     CONF_TEMPERATURE_UNIT,
+    DEGREE,
+    PERCENTAGE,
     PRECISION_HALVES,
     PRECISION_TENTHS,
     PRECISION_WHOLE,
     Platform,
+    UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, selector
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
     AddEntitiesCallback,
@@ -40,7 +44,7 @@ from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from . import validators as tcv
-from .const import DEFAULT_NAMES, DOMAIN
+from .const import CONF_ADDITIONAL_OPTIONS, DEFAULT_NAMES, DOMAIN
 from .coordinator import TriggerUpdateCoordinator
 from .entity import AbstractTemplateEntity
 from .helpers import (
@@ -48,11 +52,7 @@ from .helpers import (
     async_setup_template_platform,
     async_setup_template_preview,
 )
-from .schemas import (
-    TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA,
-    TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA,
-    make_template_entity_common_schema,
-)
+from .options import OPTIMISTIC_SELECTOR, Rule, TemplateOption, TemplatePlatformOptions
 from .template_entity import TemplateEntity
 from .trigger_entity import TriggerEntity
 
@@ -116,91 +116,239 @@ def _round_to_step(value: float, step: float) -> float:
     )
 
 
-CLIMATE_COMMON_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(CONF_CURRENT_HUMIDITY): cv.template,
-        probatio.Optional(CONF_CURRENT_TEMPERATURE): cv.template,
-        probatio.Optional(CONF_FAN_MODE): cv.template,
-        probatio.Optional(CONF_FAN_MODES): cv.template,
-        probatio.Optional(CONF_HVAC_ACTION): cv.template,
-        probatio.Optional(CONF_HVAC_MODE): cv.template,
-        probatio.Required(CONF_HVAC_MODES): cv.template,
-        probatio.Optional(CONF_MAX_HUMIDITY): probatio.Coerce(int),
-        probatio.Optional(CONF_MAX_TEMPERATURE): probatio.Coerce(float),
-        probatio.Optional(CONF_MIN_HUMIDITY): probatio.Coerce(int),
-        probatio.Optional(CONF_MIN_TEMPERATURE): probatio.Coerce(float),
-        probatio.Optional(CONF_PRECISION): probatio.Any(
-            PRECISION_HALVES, PRECISION_TENTHS, PRECISION_WHOLE
+_HVAC_MODE_SECTION = "hvac_mode_options"
+_TEMPERATURE_SECTION = "temperature_options"
+_HUMIDITY_SECTION = "humidity_options"
+_FAN_MODE_SECTION = "fan_mode_options"
+_PRESET_MODE_SECTION = "preset_mode_options"
+_SWING_MODE_SECTION = "swing_mode_options"
+_SWING_HORIZONTAL_MODE_SECTION = "swing_horizontal_mode_options"
+
+# The flow sends the precision as a string
+_PRECISION_OPTIONS = [
+    str(PRECISION_TENTHS),
+    str(PRECISION_HALVES),
+    str(PRECISION_WHOLE),
+]
+
+
+def _number(
+    step: float, minimum: float | None = None, unit: str = DEGREE
+) -> selector.NumberSelector:
+    config = selector.NumberSelectorConfig(
+        mode=selector.NumberSelectorMode.BOX, step=step, unit_of_measurement=unit
+    )
+    if minimum is not None:
+        config["min"] = minimum
+    return selector.NumberSelector(config)
+
+
+def _mode_options(
+    mode: str, modes: str, action: str, section: str
+) -> dict[str, TemplateOption]:
+    """Return a mode, its list of modes and its action in the same section."""
+    return {
+        mode: TemplateOption(selector=selector.TemplateSelector(), section=section),
+        modes: TemplateOption(selector=selector.TemplateSelector(), section=section),
+        action: TemplateOption(selector=selector.ActionSelector(), section=section),
+    }
+
+
+CLIMATE_OPTIONS = TemplatePlatformOptions(
+    domain=Platform.CLIMATE,
+    options={
+        CONF_HVAC_MODES: TemplateOption(
+            selector=selector.TemplateSelector(),
+            required=True,
+            section=_HVAC_MODE_SECTION,
         ),
-        probatio.Optional(CONF_PRESET_MODE): cv.template,
-        probatio.Optional(CONF_PRESET_MODES): cv.template,
-        probatio.Optional(CONF_SWING_MODE): cv.template,
-        probatio.Optional(CONF_SWING_MODES): cv.template,
-        probatio.Optional(CONF_SWING_HORIZONTAL_MODE): cv.template,
-        probatio.Optional(CONF_SWING_HORIZONTAL_MODES): cv.template,
-        probatio.Optional(CONF_TARGET_HUMIDITY): cv.template,
-        probatio.Optional(CONF_TARGET_HUMIDITY_STEP): probatio.All(
-            probatio.Coerce(int), probatio.Range(min=1)
+        CONF_HVAC_MODE: TemplateOption(
+            selector=selector.TemplateSelector(), section=_HVAC_MODE_SECTION
         ),
-        probatio.Inclusive(
-            CONF_TARGET_TEMPERATURE_HIGH, "temperature_limits"
-        ): cv.template,
-        probatio.Inclusive(
-            CONF_TARGET_TEMPERATURE_LOW, "temperature_limits"
-        ): cv.template,
-        probatio.Optional(CONF_TARGET_TEMPERATURE_STEP): probatio.All(
-            probatio.Coerce(float), probatio.Range(min=PRECISION_TENTHS)
+        SET_HVAC_MODE_ACTION: TemplateOption(
+            selector=selector.ActionSelector(),
+            required=True,
+            section=_HVAC_MODE_SECTION,
         ),
-        probatio.Optional(CONF_TARGET_TEMPERATURE): cv.template,
-        probatio.Optional(CONF_TEMPERATURE_UNIT): probatio.In(
-            TemperatureConverter.VALID_UNITS
+        CONF_HVAC_ACTION: TemplateOption(
+            selector=selector.TemplateSelector(), section=_HVAC_MODE_SECTION
         ),
-        probatio.Optional(SET_FAN_MODE_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(SET_HUMIDITY_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Required(SET_HVAC_MODE_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(SET_PRESET_MODE_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(SET_SWING_HORIZONTAL_MODE_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(SET_SWING_MODE_ACTION): cv.SCRIPT_SCHEMA,
-        probatio.Optional(SET_TEMPERATURE_ACTION): cv.SCRIPT_SCHEMA,
+        CONF_CURRENT_TEMPERATURE: TemplateOption(
+            selector=selector.TemplateSelector(), section=_TEMPERATURE_SECTION
+        ),
+        CONF_TARGET_TEMPERATURE: TemplateOption(
+            selector=selector.TemplateSelector(), section=_TEMPERATURE_SECTION
+        ),
+        CONF_TARGET_TEMPERATURE_LOW: TemplateOption(
+            selector=selector.TemplateSelector(), section=_TEMPERATURE_SECTION
+        ),
+        CONF_TARGET_TEMPERATURE_HIGH: TemplateOption(
+            selector=selector.TemplateSelector(), section=_TEMPERATURE_SECTION
+        ),
+        SET_TEMPERATURE_ACTION: TemplateOption(
+            selector=selector.ActionSelector(), section=_TEMPERATURE_SECTION
+        ),
+        CONF_TEMPERATURE_UNIT: TemplateOption(
+            selector=selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[cls.value for cls in UnitOfTemperature],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    sort=True,
+                ),
+            ),
+            validator=probatio.In(TemperatureConverter.VALID_UNITS),
+            section=_TEMPERATURE_SECTION,
+        ),
+        CONF_MIN_TEMPERATURE: TemplateOption(
+            selector=_number(PRECISION_TENTHS),
+            validator=probatio.Coerce(float),
+            section=_TEMPERATURE_SECTION,
+        ),
+        CONF_MAX_TEMPERATURE: TemplateOption(
+            selector=_number(PRECISION_TENTHS),
+            validator=probatio.Coerce(float),
+            section=_TEMPERATURE_SECTION,
+        ),
+        CONF_TARGET_TEMPERATURE_STEP: TemplateOption(
+            selector=_number(PRECISION_TENTHS, PRECISION_TENTHS),
+            validator=probatio.All(
+                probatio.Coerce(float), probatio.Range(min=PRECISION_TENTHS)
+            ),
+            section=_TEMPERATURE_SECTION,
+        ),
+        CONF_PRECISION: TemplateOption(
+            selector=selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=_PRECISION_OPTIONS,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                ),
+            ),
+            validator=probatio.Any(
+                PRECISION_HALVES,
+                PRECISION_TENTHS,
+                PRECISION_WHOLE,
+                probatio.All(probatio.In(_PRECISION_OPTIONS), probatio.Coerce(float)),
+                msg=(
+                    f"expected {PRECISION_HALVES} or {PRECISION_TENTHS}"
+                    f" or {PRECISION_WHOLE}"
+                ),
+            ),
+            section=_TEMPERATURE_SECTION,
+        ),
+        CONF_CURRENT_HUMIDITY: TemplateOption(
+            selector=selector.TemplateSelector(), section=_HUMIDITY_SECTION
+        ),
+        CONF_TARGET_HUMIDITY: TemplateOption(
+            selector=selector.TemplateSelector(), section=_HUMIDITY_SECTION
+        ),
+        SET_HUMIDITY_ACTION: TemplateOption(
+            selector=selector.ActionSelector(), section=_HUMIDITY_SECTION
+        ),
+        CONF_MIN_HUMIDITY: TemplateOption(
+            selector=_number(1, 0, PERCENTAGE),
+            validator=probatio.Coerce(int),
+            section=_HUMIDITY_SECTION,
+        ),
+        CONF_MAX_HUMIDITY: TemplateOption(
+            selector=_number(1, 0, PERCENTAGE),
+            validator=probatio.Coerce(int),
+            section=_HUMIDITY_SECTION,
+        ),
+        CONF_TARGET_HUMIDITY_STEP: TemplateOption(
+            selector=_number(1, 1, PERCENTAGE),
+            validator=probatio.All(probatio.Coerce(int), probatio.Range(min=1)),
+            section=_HUMIDITY_SECTION,
+        ),
+        **_mode_options(
+            CONF_FAN_MODE, CONF_FAN_MODES, SET_FAN_MODE_ACTION, _FAN_MODE_SECTION
+        ),
+        **_mode_options(
+            CONF_PRESET_MODE,
+            CONF_PRESET_MODES,
+            SET_PRESET_MODE_ACTION,
+            _PRESET_MODE_SECTION,
+        ),
+        **_mode_options(
+            CONF_SWING_MODE,
+            CONF_SWING_MODES,
+            SET_SWING_MODE_ACTION,
+            _SWING_MODE_SECTION,
+        ),
+        **_mode_options(
+            CONF_SWING_HORIZONTAL_MODE,
+            CONF_SWING_HORIZONTAL_MODES,
+            SET_SWING_HORIZONTAL_MODE_ACTION,
+            _SWING_HORIZONTAL_MODE_SECTION,
+        ),
+        CONF_OPTIMISTIC: TemplateOption(
+            selector=OPTIMISTIC_SELECTOR,
+            validator=cv.boolean,
+            section=CONF_ADDITIONAL_OPTIONS,
+        ),
     },
+    rules=(
+        *(
+            Rule(
+                validator=tcv.requires_option(option, required_option),
+                error="target_temperature_range_required",
+                field=option,
+            )
+            for option, required_option in (
+                (CONF_TARGET_TEMPERATURE_LOW, CONF_TARGET_TEMPERATURE_HIGH),
+                (CONF_TARGET_TEMPERATURE_HIGH, CONF_TARGET_TEMPERATURE_LOW),
+            )
+        ),
+        *(
+            Rule(
+                validator=tcv.inclusive_group(name, mode, modes, action),
+                error=f"{name}_options_required",
+                field=modes,
+            )
+            for name, mode, modes, action in (
+                ("fan_mode", CONF_FAN_MODE, CONF_FAN_MODES, SET_FAN_MODE_ACTION),
+                (
+                    "preset_mode",
+                    CONF_PRESET_MODE,
+                    CONF_PRESET_MODES,
+                    SET_PRESET_MODE_ACTION,
+                ),
+                (
+                    "swing_mode",
+                    CONF_SWING_MODE,
+                    CONF_SWING_MODES,
+                    SET_SWING_MODE_ACTION,
+                ),
+                (
+                    "swing_horizontal_mode",
+                    CONF_SWING_HORIZONTAL_MODE,
+                    CONF_SWING_HORIZONTAL_MODES,
+                    SET_SWING_HORIZONTAL_MODE_ACTION,
+                ),
+            )
+        ),
+        Rule(
+            validator=tcv.requires_option(CONF_TARGET_HUMIDITY, SET_HUMIDITY_ACTION),
+            error="set_humidity_required",
+            field=CONF_TARGET_HUMIDITY,
+        ),
+        *(
+            Rule(
+                validator=tcv.requires_option(option, SET_TEMPERATURE_ACTION),
+                error="set_temperature_required",
+                field=option,
+            )
+            for option in (
+                CONF_TARGET_TEMPERATURE,
+                CONF_TARGET_TEMPERATURE_HIGH,
+                CONF_TARGET_TEMPERATURE_LOW,
+            )
+        ),
+    ),
 )
 
-_CLIMATE_VALIDATION = (
-    tcv.inclusive_group("fan_mode", CONF_FAN_MODE, CONF_FAN_MODES, SET_FAN_MODE_ACTION),
-    tcv.inclusive_group(
-        "preset_mode", CONF_PRESET_MODE, CONF_PRESET_MODES, SET_PRESET_MODE_ACTION
-    ),
-    tcv.inclusive_group(
-        "swing_mode", CONF_SWING_MODE, CONF_SWING_MODES, SET_SWING_MODE_ACTION
-    ),
-    tcv.inclusive_group(
-        "swing_horizontal_mode",
-        CONF_SWING_HORIZONTAL_MODE,
-        CONF_SWING_HORIZONTAL_MODES,
-        SET_SWING_HORIZONTAL_MODE_ACTION,
-    ),
-    tcv.requires_option(CONF_TARGET_HUMIDITY, SET_HUMIDITY_ACTION),
-    tcv.requires_option(CONF_TARGET_TEMPERATURE, SET_TEMPERATURE_ACTION),
-    tcv.requires_option(CONF_TARGET_TEMPERATURE_HIGH, SET_TEMPERATURE_ACTION),
-    tcv.requires_option(CONF_TARGET_TEMPERATURE_LOW, SET_TEMPERATURE_ACTION),
-)
+CLIMATE_YAML_SCHEMA = CLIMATE_OPTIONS.yaml_schema(DEFAULT_NAME, _BLOCKED_ATTRIBUTES)
 
-
-CLIMATE_YAML_SCHEMA = probatio.All(
-    CLIMATE_COMMON_SCHEMA.extend(TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA).extend(
-        make_template_entity_common_schema(
-            CLIMATE_DOMAIN,
-            DEFAULT_NAME,
-            _BLOCKED_ATTRIBUTES,
-        ).schema
-    ),
-    *_CLIMATE_VALIDATION,
-)
-
-CLIMATE_CONFIG_ENTRY_SCHEMA = probatio.All(
-    CLIMATE_COMMON_SCHEMA.extend(TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA.schema),
-    *_CLIMATE_VALIDATION,
-)
+CLIMATE_CONFIG_ENTRY_SCHEMA = CLIMATE_OPTIONS.config_entry_schema()
 
 
 async def async_setup_platform(

@@ -68,18 +68,7 @@ from .binary_sensor import (
     CONF_DELAY_ON,
     async_create_preview_binary_sensor,
 )
-from .climate import (
-    CONF_CURRENT_TEMPERATURE,
-    CONF_HVAC_ACTION,
-    CONF_HVAC_MODE,
-    CONF_HVAC_MODES,
-    CONF_MAX_TEMPERATURE,
-    CONF_MIN_TEMPERATURE,
-    CONF_TARGET_TEMPERATURE,
-    SET_HVAC_MODE_ACTION,
-    SET_TEMPERATURE_ACTION,
-    async_create_preview_climate,
-)
+from .climate import CLIMATE_OPTIONS, async_create_preview_climate
 from .const import (
     CONF_ADDITIONAL_OPTIONS,
     CONF_AVAILABILITY,
@@ -193,9 +182,6 @@ _SCHEMA_STATE: dict[probatio.Marker, Any] = {
 # (option, the option it requires, error when missing)
 # Option, the option it requires and the error when it is missing
 _REQUIRED_OPTIONS: dict[str, tuple[tuple[str, str, str], ...]] = {
-    Platform.CLIMATE: (
-        (CONF_TARGET_TEMPERATURE, SET_TEMPERATURE_ACTION, "set_temperature_required"),
-    ),
     Platform.LIGHT: (
         (CONF_HS, CONF_HS_ACTION, "hs_action_required"),
         (CONF_LEVEL, CONF_LEVEL_ACTION, "level_action_required"),
@@ -239,8 +225,6 @@ _REQUIRED_OPTIONS: dict[str, tuple[tuple[str, str, str], ...]] = {
 _ALARM_CONTROL_PANEL_ARM_SECTION = "arm_actions"
 _ALARM_CONTROL_PANEL_CODE_SECTION = "code_options"
 _BINARY_SENSOR_DELAY_SECTION = "delay_options"
-_CLIMATE_HVAC_MODE_SECTION = "hvac_mode_options"
-_CLIMATE_TEMPERATURE_SECTION = "temperature_options"
 _FAN_SPEED_SECTION = "speed_options"
 _LIGHT_BRIGHTNESS_SECTION = "brightness_options"
 _LIGHT_HS_SECTION = "hs_options"
@@ -259,6 +243,7 @@ _WATER_HEATER_TEMPERATURE_SECTION = "temperature_options"
 _WEATHER_FORECAST_SECTION = "forecast_options"
 
 _PLATFORM_OPTIONS: dict[str, TemplatePlatformOptions] = {
+    Platform.CLIMATE: CLIMATE_OPTIONS,
     Platform.COVER: COVER_OPTIONS,
 }
 
@@ -337,52 +322,6 @@ def generate_schema(
     if domain == Platform.BUTTON:
         schema |= {
             probatio.Optional(CONF_PRESS): selector.ActionSelector(),
-        }
-
-    if domain == Platform.CLIMATE:
-        schema |= {
-            probatio.Required(_CLIMATE_HVAC_MODE_SECTION): collapsible_section(
-                {
-                    probatio.Required(CONF_HVAC_MODES): selector.TemplateSelector(),
-                    probatio.Optional(CONF_HVAC_MODE): selector.TemplateSelector(),
-                    probatio.Required(SET_HVAC_MODE_ACTION): selector.ActionSelector(),
-                    probatio.Optional(CONF_HVAC_ACTION): selector.TemplateSelector(),
-                }
-            ),
-            probatio.Optional(_CLIMATE_TEMPERATURE_SECTION): collapsible_section(
-                {
-                    probatio.Optional(
-                        CONF_CURRENT_TEMPERATURE
-                    ): selector.TemplateSelector(),
-                    probatio.Optional(
-                        CONF_TARGET_TEMPERATURE
-                    ): selector.TemplateSelector(),
-                    probatio.Optional(
-                        SET_TEMPERATURE_ACTION
-                    ): selector.ActionSelector(),
-                    probatio.Optional(CONF_TEMPERATURE_UNIT): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=[cls.value for cls in UnitOfTemperature],
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                            sort=True,
-                        ),
-                    ),
-                    probatio.Optional(CONF_MIN_TEMPERATURE): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            mode=selector.NumberSelectorMode.BOX,
-                            unit_of_measurement=DEGREE,
-                            step=0.1,
-                        )
-                    ),
-                    probatio.Optional(CONF_MAX_TEMPERATURE): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            mode=selector.NumberSelectorMode.BOX,
-                            unit_of_measurement=DEGREE,
-                            step=0.1,
-                        )
-                    ),
-                }
-            ),
         }
 
     if (platform_options := _PLATFORM_OPTIONS.get(domain)) is not None:
@@ -954,7 +893,7 @@ def validate_user_input(
     For sensors: Validate unit of measurement.
     For platforms with option definitions: Validate the rules between options.
     For all domains: Validate actions like the entity does when it is set up.
-    For climates, lights, media players, vacuums and water heaters: Validate
+    For lights, media players, vacuums and water heaters: Validate
     options that require another option.
     For all domaines: Flatten sections and set template type.
     """
@@ -1160,7 +1099,7 @@ OPTIONS_FLOW = {
         suggested_values=_options_suggested_values,
     ),
     Platform.CLIMATE: SchemaFlowFormStep(
-        options_schema(Platform.CLIMATE),
+        _stored_options_schema(Platform.CLIMATE),
         preview="template",
         validate_user_input=validate_user_input(Platform.CLIMATE),
         suggested_values=_options_suggested_values,

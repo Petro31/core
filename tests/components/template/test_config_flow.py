@@ -12,6 +12,7 @@ from pytest_unordered import unordered
 
 from homeassistant import config_entries
 from homeassistant.components.alarm_control_panel import AlarmControlPanelEntityFeature
+from homeassistant.components.climate import ClimateEntityFeature
 from homeassistant.components.cover import CoverEntityFeature
 from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.media_player import MediaPlayerEntityFeature
@@ -1543,6 +1544,191 @@ async def test_options_climate_sections(hass: HomeAssistant) -> None:
     assert state.attributes["temperature"] == 21
     # The cleared min temperature falls back to the default
     assert state.attributes["min_temp"] == 7.0
+
+
+async def test_config_flow_climate_options(hass: HomeAssistant) -> None:
+    """Test creating a climate with the humidity, mode and additional options."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "climate"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    schema = result["data_schema"].schema
+    assert [key.schema for key in schema] == [
+        "name",
+        "hvac_mode_options",
+        "temperature_options",
+        "humidity_options",
+        "fan_mode_options",
+        "preset_mode_options",
+        "swing_mode_options",
+        "swing_horizontal_mode_options",
+        "device_id",
+        "additional_options",
+    ]
+    # The HVAC mode section has required fields, so the section is required
+    assert isinstance(
+        _get_schema_key(result["data_schema"], "hvac_mode_options"), probatio.Required
+    )
+    assert [key.schema for key in schema["temperature_options"].schema.schema] == [
+        "current_temperature",
+        "target_temperature",
+        "target_temperature_low",
+        "target_temperature_high",
+        "set_temperature",
+        "temperature_unit",
+        "min_temperature",
+        "max_temperature",
+        "target_temperature_step",
+        "precision",
+    ]
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "My template",
+            "hvac_mode_options": {
+                "hvac_modes": "{{ ['off', 'heat_cool'] }}",
+                "hvac_mode": "{{ 'heat_cool' }}",
+                "set_hvac_mode": [],
+            },
+            "temperature_options": {
+                "target_temperature_low": "{{ 18 }}",
+                "target_temperature_high": "{{ 24 }}",
+                "set_temperature": [],
+                "target_temperature_step": 0.5,
+                "precision": "0.5",
+            },
+            "humidity_options": {
+                "current_humidity": "{{ 45 }}",
+                "target_humidity": "{{ 50 }}",
+                "set_humidity": [],
+                "min_humidity": 20,
+                "max_humidity": 80,
+                "target_humidity_step": 5,
+            },
+            "fan_mode_options": {
+                "fan_mode": "{{ 'low' }}",
+                "fan_modes": "{{ ['low', 'high'] }}",
+                "set_fan_mode": [],
+            },
+            "swing_horizontal_mode_options": {
+                "swing_horizontal_modes": "{{ ['on', 'off'] }}",
+                "set_swing_horizontal_mode": [],
+            },
+            "additional_options": {"optimistic": "on"},
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == {
+        "name": "My template",
+        "template_type": "climate",
+        "hvac_modes": "{{ ['off', 'heat_cool'] }}",
+        "hvac_mode": "{{ 'heat_cool' }}",
+        "set_hvac_mode": [],
+        "target_temperature_low": "{{ 18 }}",
+        "target_temperature_high": "{{ 24 }}",
+        "set_temperature": [],
+        "target_temperature_step": 0.5,
+        "precision": "0.5",
+        "current_humidity": "{{ 45 }}",
+        "target_humidity": "{{ 50 }}",
+        "set_humidity": [],
+        "min_humidity": 20,
+        "max_humidity": 80,
+        "target_humidity_step": 5,
+        "fan_mode": "{{ 'low' }}",
+        "fan_modes": "{{ ['low', 'high'] }}",
+        "set_fan_mode": [],
+        "swing_horizontal_modes": "{{ ['on', 'off'] }}",
+        "set_swing_horizontal_mode": [],
+        "optimistic": "on",
+    }
+    await hass.async_block_till_done()
+
+    state = hass.states.get("climate.my_template")
+    assert state.state == "heat_cool"
+    assert state.attributes["assumed_state"] is True
+    assert state.attributes["target_temp_low"] == 18
+    assert state.attributes["target_temp_high"] == 24
+    assert state.attributes["target_temp_step"] == 0.5
+    assert state.attributes["current_humidity"] == 45
+    assert state.attributes["humidity"] == 50
+    assert state.attributes["min_humidity"] == 20
+    assert state.attributes["max_humidity"] == 80
+    assert state.attributes["fan_mode"] == "low"
+    assert state.attributes["fan_modes"] == ["low", "high"]
+    assert state.attributes["swing_horizontal_modes"] == ["on", "off"]
+    assert state.attributes["supported_features"] & (
+        ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
+        | ClimateEntityFeature.TARGET_HUMIDITY
+        | ClimateEntityFeature.FAN_MODE
+        | ClimateEntityFeature.SWING_HORIZONTAL_MODE
+    ) == (
+        ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
+        | ClimateEntityFeature.TARGET_HUMIDITY
+        | ClimateEntityFeature.FAN_MODE
+        | ClimateEntityFeature.SWING_HORIZONTAL_MODE
+    )
+
+
+async def test_options_climate_stored_precision(hass: HomeAssistant) -> None:
+    """Test the precision the UI stored is applied and shown in the options form."""
+    config_entry = MockConfigEntry(
+        data={},
+        domain=DOMAIN,
+        options={
+            "name": "My template",
+            "template_type": "climate",
+            "hvac_modes": "{{ ['off', 'heat'] }}",
+            "set_hvac_mode": [],
+            "current_temperature": "{{ 20.26 }}",
+            "precision": "0.5",
+        },
+        title="My template",
+        version=3,
+        minor_version=1,
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("climate.my_template")
+    assert state.attributes["current_temperature"] == 20.5
+
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    temperature_section = result["data_schema"].schema["temperature_options"]
+    assert (
+        get_schema_suggested_value(temperature_section.schema.schema, "precision")
+        == "0.5"
+    )
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            **CLIMATE_HVAC_MODE_INPUT,
+            "temperature_options": {
+                "current_temperature": "{{ 20.26 }}",
+                "precision": "1",
+            },
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert config_entry.options == {
+        "name": "My template",
+        "template_type": "climate",
+        "hvac_modes": "{{ ['off', 'heat'] }}",
+        "set_hvac_mode": [],
+        "current_temperature": "{{ 20.26 }}",
+        "precision": "1",
+    }
+    await hass.async_block_till_done()
+
+    state = hass.states.get("climate.my_template")
+    assert state.attributes["current_temperature"] == 20
 
 
 async def test_options_climate_temperature_limits_migrated(
@@ -3400,6 +3586,36 @@ REQUIRED_OPTION_ERROR = (
             },
         ),
         (
+            "climate",
+            "",
+            {
+                **CLIMATE_HVAC_MODE_INPUT,
+                "temperature_options": {
+                    "target_temperature_high": "{{ 24 }}",
+                    "set_temperature": [],
+                },
+            },
+            {
+                "target_temperature_high": REQUIRED_OPTION_ERROR.format(
+                    "target_temperature_low", "target_temperature_high"
+                )
+            },
+        ),
+        (
+            "climate",
+            "",
+            {
+                **CLIMATE_HVAC_MODE_INPUT,
+                "fan_mode_options": {"fan_modes": "{{ ['low'] }}"},
+            },
+            {
+                "fan_modes": (
+                    "Some required option(s) are missing from inclusive group "
+                    "'fan_mode', expected missing options: set_fan_mode."
+                )
+            },
+        ),
+        (
             "water_heater",
             "",
             {
@@ -3809,6 +4025,82 @@ async def test_config_flow_media_player_required_options(
                 "set_temperature": [],
             },
             id="climate_target_temperature_without_action",
+        ),
+        pytest.param(
+            "climate",
+            {
+                **CLIMATE_HVAC_MODE_INPUT,
+                "temperature_options": {
+                    "target_temperature_low": "{{ 18 }}",
+                    "set_temperature": [],
+                },
+            },
+            "target_temperature_range_required",
+            {
+                **CLIMATE_HVAC_MODE_INPUT,
+                "temperature_options": {
+                    "target_temperature_low": "{{ 18 }}",
+                    "target_temperature_high": "{{ 24 }}",
+                    "set_temperature": [],
+                },
+            },
+            {
+                "hvac_modes": "{{ ['off', 'heat'] }}",
+                "set_hvac_mode": [],
+                "target_temperature_low": "{{ 18 }}",
+                "target_temperature_high": "{{ 24 }}",
+                "set_temperature": [],
+            },
+            id="climate_one_target_temperature_limit",
+        ),
+        pytest.param(
+            "climate",
+            {
+                **CLIMATE_HVAC_MODE_INPUT,
+                "humidity_options": {"target_humidity": "{{ 50 }}"},
+            },
+            "set_humidity_required",
+            {
+                **CLIMATE_HVAC_MODE_INPUT,
+                "humidity_options": {
+                    "target_humidity": "{{ 50 }}",
+                    "set_humidity": [],
+                },
+            },
+            {
+                "hvac_modes": "{{ ['off', 'heat'] }}",
+                "set_hvac_mode": [],
+                "target_humidity": "{{ 50 }}",
+                "set_humidity": [],
+            },
+            id="climate_target_humidity_without_action",
+        ),
+        *(
+            pytest.param(
+                "climate",
+                {
+                    **CLIMATE_HVAC_MODE_INPUT,
+                    f"{mode}_options": {f"{mode}s": "{{ ['a'] }}"},
+                },
+                f"{mode}_options_required",
+                {
+                    **CLIMATE_HVAC_MODE_INPUT,
+                    f"{mode}_options": {f"{mode}s": "{{ ['a'] }}", f"set_{mode}": []},
+                },
+                {
+                    "hvac_modes": "{{ ['off', 'heat'] }}",
+                    "set_hvac_mode": [],
+                    f"{mode}s": "{{ ['a'] }}",
+                    f"set_{mode}": [],
+                },
+                id=f"climate_{mode}s_without_action",
+            )
+            for mode in (
+                "fan_mode",
+                "preset_mode",
+                "swing_mode",
+                "swing_horizontal_mode",
+            )
         ),
         pytest.param(
             "water_heater",
