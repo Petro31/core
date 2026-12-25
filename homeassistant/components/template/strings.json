@@ -6,7 +6,11 @@
     "code_format": "Code format",
     "device_class": "Device class",
     "device_id_description": "Select a device to link to this entity.",
+    "icon": "Icon",
+    "icon_description": "Defines a template for the icon of the entity. Valid output values are icons, for example `mdi:home`.",
     "optimistic": "Optimistic",
+    "picture": "Picture",
+    "picture_description": "Defines a template for the entity picture.",
     "state": "State",
     "temperature_unit": "Temperature unit",
     "temperature_unit_description": "The unit for any temperature template output. One of `°C`, `°F`, or `K`.",
@@ -52,10 +56,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -106,10 +114,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -141,10 +153,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -163,11 +179,15 @@
           "additional_options": {
             "data": {
               "availability": "[%key:component::template::common::availability%]",
-              "optimistic": "[%key:component::template::common::optimistic%]"
+              "icon": "[%key:component::template::common::icon%]",
+              "optimistic": "[%key:component::template::common::optimistic%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
-              "optimistic": "Defines whether the climate updates its HVAC mode right away when an action runs, without waiting for the templates. If not set, the climate is optimistic when it has no HVAC mode template. Other values without a template always update right away."
+              "icon": "[%key:component::template::common::icon_description%]",
+              "optimistic": "Defines whether the climate updates its HVAC mode right away when an action runs, without waiting for the templates. If not set, the climate is optimistic when it has no HVAC mode template. Other values without a template always update right away.",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -308,11 +328,15 @@
           "additional_options": {
             "data": {
               "availability": "[%key:component::template::common::availability%]",
-              "optimistic": "[%key:component::template::common::optimistic%]"
+              "icon": "[%key:component::template::common::icon%]",
+              "optimistic": "[%key:component::template::common::optimistic%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
-              "optimistic": "Defines whether the cover updates its position right away when an action runs, without waiting for the templates. If not set, the cover is optimistic when it has no state and no position template."
+              "icon": "[%key:component::template::common::icon_description%]",
+              "optimistic": "Defines whether the cover updates its position right away when an action runs, without waiting for the templates. If not set, the cover is optimistic when it has no state and no position template.",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -372,11 +396,15 @@
           "additional_options": {
             "data": {
               "availability": "[%key:component::template::common::availability%]",
-              "location_accuracy": "Location accuracy"
+              "icon": "[%key:component::template::common::icon%]",
+              "location_accuracy": "Location accuracy",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
-              "location_accuracy": "Defines a template to get the accuracy of the device tracker's location in meters. Valid values are numbers greater than or equal to `0`."
+              "icon": "[%key:component::template::common::icon_description%]",
+              "location_accuracy": "Defines a template to get the accuracy of the device tracker's location in meters. Valid values are numbers greater than or equal to `0`.",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -399,10 +427,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -426,10 +458,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -464,10 +500,12 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -491,10 +529,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -555,10 +597,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -583,10 +629,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -673,10 +723,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -700,10 +754,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -727,10 +785,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -754,10 +816,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -780,10 +846,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -861,10 +931,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -918,10 +992,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -988,7 +1066,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
+            },
+            "data_description": {
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1170,10 +1255,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1223,10 +1312,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1256,10 +1349,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1278,11 +1375,15 @@
           "additional_options": {
             "data": {
               "availability": "[%key:component::template::common::availability%]",
-              "optimistic": "[%key:component::template::common::optimistic%]"
+              "icon": "[%key:component::template::common::icon%]",
+              "optimistic": "[%key:component::template::common::optimistic%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
-              "optimistic": "[%key:component::template::config::step::climate::sections::additional_options::data_description::optimistic%]"
+              "icon": "[%key:component::template::common::icon_description%]",
+              "optimistic": "[%key:component::template::config::step::climate::sections::additional_options::data_description::optimistic%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1421,11 +1522,15 @@
           "additional_options": {
             "data": {
               "availability": "[%key:component::template::common::availability%]",
-              "optimistic": "[%key:component::template::common::optimistic%]"
+              "icon": "[%key:component::template::common::icon%]",
+              "optimistic": "[%key:component::template::common::optimistic%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
-              "optimistic": "[%key:component::template::config::step::cover::sections::additional_options::data_description::optimistic%]"
+              "icon": "[%key:component::template::common::icon_description%]",
+              "optimistic": "[%key:component::template::config::step::cover::sections::additional_options::data_description::optimistic%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1483,11 +1588,15 @@
           "additional_options": {
             "data": {
               "availability": "[%key:component::template::common::availability%]",
-              "location_accuracy": "[%key:component::template::config::step::device_tracker::sections::additional_options::data::location_accuracy%]"
+              "icon": "[%key:component::template::common::icon%]",
+              "location_accuracy": "[%key:component::template::config::step::device_tracker::sections::additional_options::data::location_accuracy%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
-              "location_accuracy": "[%key:component::template::config::step::device_tracker::sections::additional_options::data_description::location_accuracy%]"
+              "icon": "[%key:component::template::common::icon_description%]",
+              "location_accuracy": "[%key:component::template::config::step::device_tracker::sections::additional_options::data_description::location_accuracy%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1509,10 +1618,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1535,10 +1648,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1572,10 +1689,12 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1599,10 +1718,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1664,10 +1787,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1691,10 +1818,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1779,10 +1910,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1806,10 +1941,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1832,10 +1971,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1859,10 +2002,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           }
@@ -1885,10 +2032,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1940,10 +2091,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -1997,10 +2152,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
-              "availability": "[%key:component::template::common::availability_description%]"
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
@@ -2067,7 +2226,14 @@
         "sections": {
           "additional_options": {
             "data": {
-              "availability": "[%key:component::template::common::availability%]"
+              "availability": "[%key:component::template::common::availability%]",
+              "icon": "[%key:component::template::common::icon%]",
+              "picture": "[%key:component::template::common::picture%]"
+            },
+            "data_description": {
+              "availability": "[%key:component::template::common::availability_description%]",
+              "icon": "[%key:component::template::common::icon_description%]",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
