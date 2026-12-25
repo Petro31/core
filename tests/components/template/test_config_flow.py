@@ -4728,10 +4728,34 @@ async def test_option_flow_preview_cover_stored_device_class(
     assert msg["event"]["attributes"]["device_class"] == "garage"
 
 
+@pytest.mark.parametrize(
+    ("color_temperature_options", "expected_kelvin"),
+    [
+        pytest.param(
+            {"set_temperature": [], "temperature": "{{ 500 }}"},
+            2000,
+            id="submitted_temperature",
+        ),
+        pytest.param({"set_temperature": []}, 2000, id="omitted_temperature"),
+        pytest.param(
+            {"set_temperature": [], "temperature_kelvin": "{{ 3000 }}"},
+            3000,
+            id="replaced_temperature",
+        ),
+        pytest.param({}, None, id="removed_temperature_action"),
+    ],
+)
 async def test_option_flow_preview_light_deprecated_temperature(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    color_temperature_options: dict[str, Any],
+    expected_kelvin: int | None,
 ) -> None:
-    """Test the options flow preview of a light helper with a temperature in mireds."""
+    """Test the options flow preview of a light helper with a temperature in mireds.
+
+    The preview keeps the stored temperature the form does not send, unless the
+    input removes it.
+    """
     client = await hass_ws_client(hass)
     config_entry = MockConfigEntry(
         data={},
@@ -4755,10 +4779,7 @@ async def test_option_flow_preview_light_deprecated_temperature(
                 "state": "{{ true }}",
                 "turn_on": [],
                 "turn_off": [],
-                "color_temperature_options": {
-                    "set_temperature": [],
-                    "temperature": "{{ 500 }}",
-                },
+                "color_temperature_options": color_temperature_options,
             },
         }
     )
@@ -4767,7 +4788,7 @@ async def test_option_flow_preview_light_deprecated_temperature(
 
     msg = await client.receive_json()
     assert msg["event"]["state"] == "on"
-    assert msg["event"]["attributes"]["color_temp_kelvin"] == 2000
+    assert msg["event"]["attributes"].get("color_temp_kelvin") == expected_kelvin
 
 
 async def test_option_flow_sensor_preview_config_entry_removed(
