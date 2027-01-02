@@ -164,11 +164,20 @@
       "filter_remaining_hours": {
         "default": "mdi:counter"
       },
+      "grid_power_export": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_power_import": {
+        "default": "mdi:transmission-tower-export"
+      },
       "heating_rod_hours": {
         "default": "mdi:counter"
       },
       "heating_rod_starts": {
         "default": "mdi:counter"
+      },
+      "noise_reduction_level": {
+        "default": "mdi:volume-low"
       },
       "pcc_energy_consumption": {
         "default": "mdi:transmission-tower-export"
@@ -205,6 +214,11 @@
       },
       "zigbee_signal_strength": {
         "default": "mdi:wifi"
+      }
+    },
+    "switch": {
+      "extended_heating": {
+        "default": "mdi:radiator"
       }
     }
   },

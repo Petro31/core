@@ -11,6 +11,11 @@ from homeassistant.components.dwd_weather_warnings.const import (
     CONF_REGION_IDENTIFIER,
     DOMAIN,
 )
+from homeassistant.components.dwd_weather_warnings.exceptions import (
+    CoordinatesNotFoundError,
+    EntityNotFoundError,
+)
+from homeassistant.components.dwd_weather_warnings.util import get_position_data
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import STATE_HOME, EntityStateAttribute
 from homeassistant.core import HomeAssistant
@@ -28,8 +33,55 @@ DEMO_CONFIG_ENTRY_GPS: Final = {
 pytestmark = pytest.mark.usefixtures("mock_setup_entry")
 
 
+async def test_registry_entry_not_found_error_is_translated(
+    hass: HomeAssistant,
+) -> None:
+    """Test that a missing registry entry has a translated exception."""
+    with pytest.raises(EntityNotFoundError) as err:
+        get_position_data(hass, "missing")
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "registry_entry_not_found"
+    assert err.value.translation_placeholders == {"registry_id": "missing"}
+
+
+async def test_entity_not_found_error_is_translated(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test that a missing device tracker state has a translated exception."""
+    entry = entity_registry.async_get_or_create(
+        "device_tracker", DOMAIN, "uuid", suggested_object_id="test_gps"
+    )
+
+    with pytest.raises(EntityNotFoundError) as err:
+        get_position_data(hass, entry.id)
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "entity_not_found"
+    assert err.value.translation_placeholders == {"entity_id": entry.entity_id}
+
+
+async def test_coordinates_not_found_error_is_translated(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test that missing tracker coordinates have a translated exception."""
+    entry = entity_registry.async_get_or_create(
+        "device_tracker", DOMAIN, "uuid", suggested_object_id="test_gps"
+    )
+    hass.states.async_set(entry.entity_id, STATE_HOME)
+
+    with pytest.raises(CoordinatesNotFoundError) as err:
+        get_position_data(hass, entry.id)
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "coordinates_not_found"
+    assert err.value.translation_placeholders == {"entity_id": entry.entity_id}
+
+
 async def test_create_entry_region(
-    hass: HomeAssistant, mock_dwdwfsapi: MagicMock
+    hass: HomeAssistant,
+    mock_dwdwfsapi: MagicMock,
+    mock_dwdwfsapi_class: MagicMock,
 ) -> None:
     """Test that the full config flow works for a region identifier."""
     result = await hass.config_entries.flow.async_init(
@@ -54,6 +106,7 @@ async def test_create_entry_region(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input=DEMO_CONFIG_ENTRY_REGION
     )
+    mock_dwdwfsapi_class.assert_called_with(identifier="807111000", timeout=30.0)
 
     # Test for successfully created entry.
     await hass.async_block_till_done()
@@ -66,7 +119,10 @@ async def test_create_entry_region(
 
 
 async def test_create_entry_gps(
-    hass: HomeAssistant, entity_registry: er.EntityRegistry, mock_dwdwfsapi: MagicMock
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_dwdwfsapi: MagicMock,
+    mock_dwdwfsapi_class: MagicMock,
 ) -> None:
     """Test that the full config flow works for a device tracker."""
     result = await hass.config_entries.flow.async_init(
@@ -136,6 +192,9 @@ async def test_create_entry_gps(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input=DEMO_CONFIG_ENTRY_GPS
     )
+    mock_dwdwfsapi_class.assert_called_with(
+        identifier=(50.180454, 7.610263), timeout=30.0
+    )
 
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -146,7 +205,7 @@ async def test_create_entry_gps(
     assert result["result"].unique_id == registry_entry.id
 
 
-async def test_config_flow_already_configured_by_unique_id(
+async def test_config_flow_already_configured_by_region_unique_id(
     hass: HomeAssistant, mock_dwdwfsapi: MagicMock
 ) -> None:
     """Test aborting if the canonical warncell ID is already configured."""
@@ -168,6 +227,45 @@ async def test_config_flow_already_configured_by_unique_id(
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input=DEMO_CONFIG_ENTRY_REGION
+    )
+
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_config_flow_already_configured_by_tracker_unique_id(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry, mock_dwdwfsapi: MagicMock
+) -> None:
+    """Test aborting if a device tracker is already configured."""
+    registry_entry = entity_registry.async_get_or_create(
+        "device_tracker", DOMAIN, "uuid", suggested_object_id="test_gps"
+    )
+    hass.states.async_set(
+        DEMO_CONFIG_ENTRY_GPS[CONF_REGION_DEVICE_TRACKER],
+        STATE_HOME,
+        {
+            EntityStateAttribute.LATITUDE: 50.180454,
+            EntityStateAttribute.LONGITUDE: 7.610263,
+        },
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_REGION_DEVICE_TRACKER: registry_entry.id},
+        unique_id=registry_entry.id,
+        version=2,
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=DEMO_CONFIG_ENTRY_GPS
     )
 
     await hass.async_block_till_done()
