@@ -176,6 +176,9 @@ LIGHT_OPTIONS = TemplatePlatformOptions(
             selector=selector.ActionSelector(), required=True
         ),
         **_template_and_action(CONF_LEVEL, CONF_LEVEL_ACTION, _BRIGHTNESS_SECTION),
+        CONF_SUPPORTS_TRANSITION: TemplateOption(
+            selector=selector.TemplateSelector(), section=_BRIGHTNESS_SECTION
+        ),
         **_template_and_action(CONF_HS, CONF_HS_ACTION, _HS_SECTION),
         **_template_and_action(CONF_RGB, CONF_RGB_ACTION, _RGB_SECTION),
         **_template_and_action(CONF_RGBW, CONF_RGBW_ACTION, _RGBW_SECTION),
@@ -208,9 +211,6 @@ LIGHT_OPTIONS = TemplatePlatformOptions(
         ),
         CONF_EFFECT_ACTION: TemplateOption(
             selector=selector.ActionSelector(), section=_EFFECT_SECTION
-        ),
-        CONF_SUPPORTS_TRANSITION: TemplateOption(
-            selector=selector.TemplateSelector(), section=CONF_ADDITIONAL_OPTIONS
         ),
         CONF_OPTIMISTIC: TemplateOption(
             selector=OPTIMISTIC_SELECTOR,

@@ -2324,11 +2324,15 @@ async def test_config_flow_light_options(hass: HomeAssistant) -> None:
         "effect_list",
         "set_effect",
     ]
+    assert [key.schema for key in schema["brightness_options"].schema.schema] == [
+        "level",
+        "set_level",
+        "supports_transition",
+    ]
     assert [key.schema for key in schema["additional_options"].schema.schema] == [
         "availability",
         "icon",
         "picture",
-        "supports_transition",
         "optimistic",
     ]
 
@@ -2350,10 +2354,8 @@ async def test_config_flow_light_options(hass: HomeAssistant) -> None:
                 "effect_list": "{{ ['Rainbow', 'Strobe'] }}",
                 "set_effect": [],
             },
-            "additional_options": {
-                "supports_transition": "{{ true }}",
-                "optimistic": "on",
-            },
+            "brightness_options": {"supports_transition": "{{ true }}"},
+            "additional_options": {"optimistic": "on"},
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -4392,12 +4394,13 @@ async def test_options_light_required_actions(
     config_entry = MockConfigEntry(
         data={},
         domain=DOMAIN,
-        options={**LIGHT_OPTIONS, **missing_option},
+        options={**LIGHT_OPTIONS, **user_input, **missing_option},
         title="My template",
     )
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
+    assert hass.states.get("light.my_template") is not None
 
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
     result = await hass.config_entries.options.async_configure(

@@ -451,26 +451,26 @@
               "availability": "[%key:component::template::common::availability%]",
               "icon": "[%key:component::template::common::icon%]",
               "optimistic": "[%key:component::template::common::optimistic%]",
-              "picture": "[%key:component::template::common::picture%]",
-              "supports_transition": "Supports transition"
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
               "icon": "[%key:component::template::common::icon_description%]",
-              "optimistic": "Defines whether the light updates its state right away when an action runs, without waiting for the templates. If not set, the light is optimistic when it has no state template.",
-              "picture": "[%key:component::template::common::picture_description%]",
-              "supports_transition": "Defines a template to get whether the light supports transitions. When it renders `True`, the actions receive the `transition` variable when a transition is requested."
+              "optimistic": "Defines whether the light updates its on/off state right away when an action runs, without waiting for the state template. If not set, the light is optimistic when it has no state template. Brightness, colors and effects without a template always update right away.",
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
           "brightness_options": {
             "data": {
               "level": "Brightness level",
-              "set_level": "Actions on set level"
+              "set_level": "Actions on set level",
+              "supports_transition": "Supports transition"
             },
             "data_description": {
               "level": "Defines a template to get the brightness of the light. Valid values are 0 to 255.",
-              "set_level": "Defines actions to run when the light is given a brightness command. The script will only be called if the `turn_on` call only has `brightness`, and optionally `transition`. Receives variables `brightness` and, optionally, `transition`."
+              "set_level": "Defines actions to run when the light is given a brightness command. The script will only be called if the `turn_on` call only has `brightness`, and optionally `transition`. Receives variables `brightness` and, optionally, `transition`.",
+              "supports_transition": "Defines a template to get whether the light supports transitions. When it renders `True`, the actions receive the `transition` variable when a transition is requested."
             },
             "name": "Brightness"
           },
@@ -1624,26 +1624,26 @@
               "availability": "[%key:component::template::common::availability%]",
               "icon": "[%key:component::template::common::icon%]",
               "optimistic": "[%key:component::template::common::optimistic%]",
-              "picture": "[%key:component::template::common::picture%]",
-              "supports_transition": "[%key:component::template::config::step::light::sections::additional_options::data::supports_transition%]"
+              "picture": "[%key:component::template::common::picture%]"
             },
             "data_description": {
               "availability": "[%key:component::template::common::availability_description%]",
               "icon": "[%key:component::template::common::icon_description%]",
               "optimistic": "[%key:component::template::config::step::light::sections::additional_options::data_description::optimistic%]",
-              "picture": "[%key:component::template::common::picture_description%]",
-              "supports_transition": "[%key:component::template::config::step::light::sections::additional_options::data_description::supports_transition%]"
+              "picture": "[%key:component::template::common::picture_description%]"
             },
             "name": "[%key:component::template::common::additional_options%]"
           },
           "brightness_options": {
             "data": {
               "level": "[%key:component::template::config::step::light::sections::brightness_options::data::level%]",
-              "set_level": "[%key:component::template::config::step::light::sections::brightness_options::data::set_level%]"
+              "set_level": "[%key:component::template::config::step::light::sections::brightness_options::data::set_level%]",
+              "supports_transition": "[%key:component::template::config::step::light::sections::brightness_options::data::supports_transition%]"
             },
             "data_description": {
               "level": "[%key:component::template::config::step::light::sections::brightness_options::data_description::level%]",
-              "set_level": "[%key:component::template::config::step::light::sections::brightness_options::data_description::set_level%]"
+              "set_level": "[%key:component::template::config::step::light::sections::brightness_options::data_description::set_level%]",
+              "supports_transition": "[%key:component::template::config::step::light::sections::brightness_options::data_description::supports_transition%]"
             },
             "name": "[%key:component::template::config::step::light::sections::brightness_options::name%]"
           },
